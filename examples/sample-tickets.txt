@@ -1,0 +1,7 @@
+# Example tickets for trying the checker: go run . -check examples/sample-tickets.txt
+# golotto game=powerball draw=2026-10-21 powerplay=true doubleplay=true
+01 21 44 50 12  [05]
+01 21 44 02 03  [11]
+07 23 31 45 02  [08]
+10 11 12 13 14  [05]
+60 61 62 63 64  [01]
