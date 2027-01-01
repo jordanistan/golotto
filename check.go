@@ -22,8 +22,9 @@ type TicketFile struct {
 var (
 	ticketLine = regexp.MustCompile(`^\s*(?:\d+\)\s*)?(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+\[(\d{1,2})\]`)
 	headerLine = regexp.MustCompile(`^# golotto (.*)$`)
-	// looksLikeTicket is a line with five or more numbers that ticketLine rejected.
-	looksLikeTicket = regexp.MustCompile(`^\s*(?:\d+\)\s*)?(?:\D{0,3}\d+){5,}`)
+	// looksLikeTicket is a line holding five or more separate 1-2 digit numbers
+	// (not parts of dates or longer digit runs) that ticketLine rejected.
+	looksLikeTicket = regexp.MustCompile(`(?:^|[^\d-])\d{1,2}(?:[^\d-]+\d{1,2}){4,}(?:[^\d-]|$)`)
 )
 
 func saveTickets(path string, tf TicketFile) error {
@@ -62,7 +63,7 @@ func loadTickets(path string, gameOverride string) (TicketFile, error) {
 					tf.Game = findGame(v)
 				case "draw":
 					if tf.Draw, err = time.Parse("2006-01-02", v); err != nil {
-						return tf, fmt.Errorf("%s: drawing date %q in the header isn't a real date; fix it or use -date", path, v)
+						return tf, fmt.Errorf("%s: the header's draw=%s isn't a real date (expected draw=2026-10-24); fix that line", path, v)
 					}
 				case "powerplay":
 					tf.Options.PowerPlay = v == "true"

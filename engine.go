@@ -216,7 +216,6 @@ func (p Payout) gross(hist map[tierCounts]float64) dist {
 	}
 
 	main := dist{}
-	mrng := rand.New(rand.NewPCG(1, 2)) // fixed seed: the same tickets always give the same odds
 	for k, prob := range hist {
 		jackpot := float64(k[jt]) * p.jackpotValue
 		switch {
@@ -230,6 +229,9 @@ func (p Payout) gross(hist map[tierCounts]float64) dist {
 			if winners > exactMultiplierWinners {
 				// Exact convolution grows explosively with the number of winning
 				// tickets; average over random multiplier assignments instead.
+				// Seeded from the outcome itself (not shared across the map loop, whose
+				// order is random), so the same tickets always give the same odds.
+				mrng := rand.New(rand.NewPCG(keySeed(k), 0x9e3779b97f4a7c15))
 				for s := 0; s < multiplierSamples; s++ {
 					sum := jackpot
 					for t, c := range k {
@@ -295,6 +297,15 @@ const (
 	exactMultiplierWinners = 16
 	multiplierSamples      = 64
 )
+
+// keySeed is a deterministic hash (FNV-1a) of an outcome.
+func keySeed(k tierCounts) uint64 {
+	h := uint64(14695981039346656037)
+	for _, c := range k {
+		h = (h ^ uint64(c)) * 1099511628211
+	}
+	return h
+}
 
 // pickMultiplier returns the factor whose cumulative probability covers u in [0,1).
 func pickMultiplier(ms []Multiplier, u float64) float64 {

@@ -199,12 +199,12 @@ func TestTicketsForTotalBounded(t *testing.T) {
 	if n := ticketsForTotal(g, st, "unpopular", 1e12, 0.9, rng); n != -1 {
 		t.Errorf("unreachable target returned %d", n)
 	}
-	if n := ticketsForTotal(g, st, "unpopular", 500, 0.9, rng); n == 0 {
-		t.Errorf("README example target $500 returned 0")
+	if n := ticketsForTotal(g, st, "unpopular", 500, 0.9, rng); n < 100 || n > maxTotalSearch {
+		t.Errorf("README example target $500 returned %d tickets, want 100-%d", n, maxTotalSearch)
 	}
 	limit := 60 * time.Second
 	if raceEnabled {
-		limit *= 10 // the race detector slows this CPU-bound search ~7x
+		limit *= 8 // the race detector slows this CPU-bound search ~7x; stays under go test's 10m default
 	}
 	if d := time.Since(start); d > limit {
 		t.Errorf("search took %v", d)
@@ -287,5 +287,119 @@ func TestLoadLiveRejectsStaleOrBadCache(t *testing.T) {
 		if calls == 0 {
 			t.Errorf("%s: never tried a live fetch", c.name)
 		}
+	}
+}
+
+// R1 (review): sampled Mega Millions multipliers must not depend on Go's
+// random map iteration order: the same tickets give the same odds every run.
+func TestManyWinnerSamplingDeterministic(t *testing.T) {
+	g := findGame("megamillions")
+	hist := map[tierCounts]float64{}
+	for i := 0; i < 40; i++ {
+		var k tierCounts
+		k[g.tierIndex(0, true)] = uint32(17 + i)
+		k[g.tierIndex(1, true)] = uint32(i % 5)
+		hist[k] = 1.0 / 40
+	}
+	var first float64
+	for run := 0; run < 10; run++ {
+		o := newOutcomes(newPayout(g, Options{}, 0, 0).gross(hist), Taxes{Filing: "single"})
+		p := o.atLeast(400, false)
+		if run == 0 {
+			first = p
+		} else if math.Abs(p-first) > 1e-12 {
+			t.Fatalf("run %d: P(>= $400) = %v, first run %v", run, p, first)
+		}
+	}
+}
+
+// R3 (review): a budget that buys exactly -max-tickets whole tickets is allowed.
+func TestTicketsForBudget(t *testing.T) {
+	for _, c := range []struct {
+		budget, cost float64
+		max, want    int
+		wantErr      bool
+	}{
+		{4001, 2, 2000, 2000, false},  // $1 left over
+		{10004, 5, 2000, 2000, false}, // $4 left over
+		{4002, 2, 2000, 0, true},
+		{1e300, 2, 2000, 0, true}, // no int overflow
+		{1.99, 2, 2000, 0, true},
+	} {
+		n, err := ticketsForBudget(c.budget, c.cost, c.max)
+		if (err != nil) != c.wantErr || (!c.wantErr && n != c.want) {
+			t.Errorf("ticketsForBudget(%v, %v, %d) = %d, %v", c.budget, c.cost, c.max, n, err)
+		}
+	}
+}
+
+// R2 (review): the bad-date error must not suggest -date, which can't help
+// because the file is rejected while it's read.
+func TestLoadTicketsBadHeaderDateMessage(t *testing.T) {
+	path := writeFile(t, "# golotto game=powerball draw=2026-13-45\n01 02 03 04 05  [06]\n")
+	_, err := loadTickets(path, "")
+	if err == nil || strings.Contains(err.Error(), "-date") || !strings.Contains(err.Error(), "draw=") {
+		t.Errorf("error = %v", err)
+	}
+}
+
+// R4 (review): the "looks like a ticket" warning must catch prefixed ticket
+// lines and ignore dates and long digit runs.
+func TestLooksLikeTicket(t *testing.T) {
+	for line, want := range map[string]bool{
+		"Powerball: 03 24 53 57 68 [24]":                                    true,
+		"Ticket 1: 03 24 53 57 68 [24]":                                     true,
+		"01 21 44 50 57 05":                                                 true,
+		"03,24,53,57,68,24":                                                 true,
+		"Drawn 2026-10-24 at 12345 678910":                                  false,
+		"Here are your Powerball numbers for the Mon Jan 2, 2006 drawing:":  false,
+		"Check them after the drawing with: go run . -check combo-list.txt": false,
+	} {
+		if got := looksLikeTicket.MatchString(line); got != want {
+			t.Errorf("looksLikeTicket(%q) = %v, want %v", line, got, want)
+		}
+	}
+}
+
+// R10 (review): a jackpot fetched before tonight's drawing must not be trusted
+// once the drawing has started, even within the one-hour "fresh" window.
+func TestLoadLiveRejectsPreDrawCacheAfterDrawStarts(t *testing.T) {
+	g := findGame("powerball")
+	calls := 0
+	defer func(f func(*Game, time.Time) (Live, error), d time.Duration, n func() time.Time) {
+		fetchLiveFn, liveRetryDelay, liveNow = f, d, n
+	}(fetchLiveFn, liveRetryDelay, liveNow)
+	fetchLiveFn = func(*Game, time.Time) (Live, error) { calls++; return Live{}, errors.New("site down") }
+	liveRetryDelay = 0
+	et, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Skip("no time zone data")
+	}
+	// Wed Dec 30 2026 drawing at 10:59 pm ET. Fetched 10:39 pm, run 11:29 pm.
+	fetched := time.Date(2026, time.December, 30, 22, 39, 0, 0, et)
+	liveNow = func() time.Time { return time.Date(2026, time.December, 30, 23, 29, 0, 0, et) }
+	dir := t.TempDir()
+	b, _ := json.Marshal(cachedLive{Live{Annuity: 1e9, Cash: 450e6, Sales: 30e6}, fetched})
+	os.WriteFile(filepath.Join(dir, "powerball-live.json"), b, 0o644)
+	if l, err := loadLive(g, date(2026, time.December, 28), dir); err == nil {
+		t.Errorf("used the pre-drawing jackpot %+v after the drawing started", l)
+	}
+	if calls == 0 {
+		t.Error("skipped the live fetch because the cache was under an hour old")
+	}
+}
+
+// R11 (review): when no live or saved jackpot is usable, the fallback figures
+// are marked as rough so the output can say so.
+func TestCurrentJackpotMarksRoughDefaults(t *testing.T) {
+	defer func(f func(*Game, time.Time) (Live, error), d time.Duration) { fetchLiveFn, liveRetryDelay = f, d }(fetchLiveFn, liveRetryDelay)
+	fetchLiveFn = func(*Game, time.Time) (Live, error) { return Live{}, errors.New("site down") }
+	liveRetryDelay = 0
+	g := findGame("powerball")
+	if l := currentJackpot(g, date(2026, time.December, 30), t.TempDir(), 0, 0, 0); !l.Rough {
+		t.Errorf("fallback jackpot not marked rough: %+v", l)
+	}
+	if l := currentJackpot(g, date(2026, time.December, 30), t.TempDir(), 5e7, 1e8, 1e7); l.Rough {
+		t.Errorf("user-supplied jackpot marked rough: %+v", l)
 	}
 }

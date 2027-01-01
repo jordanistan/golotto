@@ -94,13 +94,9 @@ func main() {
 		fatalf("California doesn't offer Power Play or Double Play")
 	}
 	cost := g.costPerTicket(opts)
-	n := int(*budget / cost)
-	if n < 1 {
-		fatalf("$%.2f doesn't buy a $%.0f %s ticket", *budget, cost, g.Name)
-	}
-	if *budget/cost > float64(*maxTickets) {
-		fatalf("$%s buys more than %s tickets, which would take a very long time to analyze; lower -budget or raise -max-tickets",
-			commas(*budget), commas(float64(*maxTickets)))
+	n, err := ticketsForBudget(*budget, cost, *maxTickets)
+	if err != nil {
+		fatalf("%v", err)
 	}
 
 	s := *seed
@@ -159,7 +155,11 @@ func main() {
 	row(fmt.Sprintf("Take home $%s+ (after tax)", commas(*target)), pct(withJP.atLeast(*target, true)))
 	row("Typical (median) take-home", fmt.Sprintf("$%.0f", withJP.median()))
 	row("Average take-home, no jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)", noJP.mean(true), 100*noJP.mean(true)/spent))
-	row("Average take-home, with jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)", withJP.mean(true), 100*withJP.mean(true)/spent))
+	roughNote := ""
+	if live.Rough {
+		roughNote = "  [placeholder jackpot, see below]"
+	}
+	row("Average take-home, with jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)%s", withJP.mean(true), 100*withJP.mean(true)/spent, roughNote))
 
 	printJackpot(g, tickets, live, split, share, tax)
 
@@ -204,7 +204,7 @@ func currentJackpot(g *Game, latest time.Time, dataDir string, cash, annuity, sa
 	fetched, err := loadLive(g, latest, dataDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "warning: couldn't fetch the live jackpot (%v); using rough defaults, override with -jackpot/-annuity/-sales\n", err)
-		fetched = Live{Annuity: 200e6, Cash: 90e6, Sales: 15e6}
+		fetched = Live{Annuity: 200e6, Cash: 90e6, Sales: 15e6, Rough: true}
 		if g.Slug == "megamillions" {
 			fetched.Sales = 5e6
 		}
@@ -218,6 +218,8 @@ func currentJackpot(g *Game, latest time.Time, dataDir string, cash, annuity, sa
 	if l.Sales <= 0 {
 		l.Sales = fetched.Sales
 	}
+	// Only rough if some figure actually came from the placeholder defaults.
+	l.Rough = fetched.Rough && (cash <= 0 || annuity <= 0 || sales <= 0)
 	return l
 }
 
@@ -311,6 +313,10 @@ func printJackpot(g *Game, tickets []Ticket, live Live, split SplitModel, share 
 	jp := 1 / (binomial(g.WhiteMax, picksPerTicket) * float64(g.SpecialMax))
 	fmt.Printf("\n  Jackpot: $%s advertised, $%s cash; about %s tickets sold per drawing.\n",
 		commas(live.Annuity), commas(live.Cash), commas(live.Sales))
+	if live.Rough {
+		fmt.Println("  (ROUGH PLACEHOLDER: the live jackpot couldn't be fetched. Jackpot figures below are not real;")
+		fmt.Println("   pass -jackpot, -annuity and -sales with the current values for real numbers.)")
+	}
 	fmt.Printf("  Chance one of your tickets hits it: 1 in %s.\n", commas(1/(jp*float64(len(tickets)))))
 	fmt.Printf("  If you do, you'd expect to keep %.1f%% of it after splits (a birthday ticket like %s: %.1f%%),\n",
 		share*100, birthday, split.Share(g, birthday)*100)
@@ -352,6 +358,20 @@ func commas(v float64) string {
 		s = "-" + s
 	}
 	return s
+}
+
+// ticketsForBudget is how many whole tickets budget buys, refusing fewer than
+// one or more than max (checked before converting, so huge budgets can't overflow).
+func ticketsForBudget(budget, cost float64, max int) (int, error) {
+	whole := math.Floor(budget / cost)
+	if whole < 1 {
+		return 0, fmt.Errorf("$%.2f doesn't buy a $%.0f ticket", budget, cost)
+	}
+	if whole > float64(max) {
+		return 0, fmt.Errorf("$%s buys more than %s tickets, which would take a very long time to analyze; lower -budget or raise -max-tickets",
+			commas(budget), commas(float64(max)))
+	}
+	return int(whole), nil
 }
 
 func readLine(in *bufio.Reader, prompt string) string {

@@ -20,6 +20,8 @@ type Live struct {
 	// Sales is estimated from the number of low-tier winners in the latest
 	// drawing: winners / P(tier) ≈ tickets sold.
 	Sales float64
+	// Rough is set when Annuity/Cash/Sales are placeholder defaults, not real data.
+	Rough bool `json:"-"`
 }
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
@@ -75,9 +77,14 @@ func loadLive(g *Game, latest time.Time, dataDir string) (Live, error) {
 	return l, err
 }
 
-// drawSettled is how long after a drawing's date (midnight UTC) its jackpot
-// roll-over can be assumed to show: drawings are ~11 pm Eastern, 04:00 UTC.
-const drawSettled = 30 * time.Hour
+// Times after a drawing's date (midnight UTC). Drawings are at ~11 pm Eastern
+// (03:59 or 04:59 UTC the next day). drawStarts is safely before that: from then
+// on a jackpot fetched earlier may be out of date. drawSettled is when the
+// roll-over can be assumed to show.
+const (
+	drawStarts  = 26 * time.Hour
+	drawSettled = 30 * time.Hour
+)
 
 // cacheUsable says why a saved jackpot can't stand in for a live one, or nil.
 // The jackpot changes with every drawing, so a copy fetched before the most
@@ -93,7 +100,7 @@ func cacheUsable(g *Game, c cachedLive, latest, now time.Time) error {
 	}
 	// The winning-number history can lag a day, so also check the schedule.
 	day := time.Date(c.Fetched.Year(), c.Fetched.Month(), c.Fetched.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
-	for ; !day.Add(drawSettled).After(now); day = day.AddDate(0, 0, 1) {
+	for ; !day.Add(drawStarts).After(now); day = day.AddDate(0, 0, 1) {
 		if g.isDrawDay(day) && day.Add(drawSettled).After(c.Fetched) {
 			return fmt.Errorf("it is from %s, before the %s drawing", c.Fetched.Format("Jan 2 2006"), day.Format("Jan 2"))
 		}
