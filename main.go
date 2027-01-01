@@ -47,8 +47,17 @@ func main() {
 	dataDir := flag.String("data", "data", "directory for cached winning-number history")
 	seed := flag.Uint64("seed", 0, "random seed (0 = random)")
 	check := flag.String("check", "", "check a saved ticket file (e.g. combo-list.txt) against the drawing results")
+	maxTickets := flag.Int("max-tickets", 2_000, "refuse budgets that buy more tickets than this (the odds work gets slow)")
 	checkDate := flag.String("date", "", "with -check: drawing date to check, e.g. 2026-10-24 (default: the file's date)")
 	flag.Parse()
+
+	if err := validateFlags(flagValues{
+		Budget: *budget, Target: *target, Income: *income, LocalTax: *localTax, QuickPick: *quickPick, Bias: *bias,
+		Cash: *cash, Annuity: *annuity, Sales: *sales,
+		Draws: *draws, Trials: *trials, Sims: *sims, ExactMax: *exactMax, MaxTickets: *maxTickets,
+	}); err != nil {
+		fatalf("%v", err)
+	}
 
 	if *check != "" {
 		tax, err := newTaxes(*filing, *income, *state, *localTax)
@@ -88,6 +97,10 @@ func main() {
 	n := int(*budget / cost)
 	if n < 1 {
 		fatalf("$%.2f doesn't buy a $%.0f %s ticket", *budget, cost, g.Name)
+	}
+	if *budget/cost > float64(*maxTickets) {
+		fatalf("$%s buys more than %s tickets, which would take a very long time to analyze; lower -budget or raise -max-tickets",
+			commas(*budget), commas(float64(*maxTickets)))
 	}
 
 	s := *seed
@@ -158,6 +171,9 @@ func main() {
 		fmt.Printf("\n  To win $%s+ in total (many small prizes added up) in 90%% of drawings you'd need about\n", commas(*target))
 		fmt.Printf("  %s tickets ($%s), and on average you'd take home only $%s of that after tax.\n",
 			commas(float64(total)), commas(float64(total)*g.TicketPrice), commas(float64(total)*perTicket))
+	} else {
+		fmt.Printf("\n  Even %s tickets ($%s) wouldn't win $%s+ in total (many small prizes added up) in 90%% of drawings.\n",
+			commas(maxTotalSearch), commas(maxTotalSearch*g.TicketPrice), commas(*target))
 	}
 	fmt.Printf("  For a 90%% chance at a single $%s+ prize you'd need about %s tickets ($%s),\n",
 		commas(*target), commas(need), commas(need*g.TicketPrice))
@@ -350,7 +366,7 @@ func readLine(in *bufio.Reader, prompt string) string {
 func askFloat(in *bufio.Reader, prompt string) float64 {
 	for {
 		v, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(readLine(in, prompt)), "$")), 64)
-		if err == nil && v > 0 {
+		if err == nil && v > 0 && !math.IsInf(v, 0) {
 			return v
 		}
 	}

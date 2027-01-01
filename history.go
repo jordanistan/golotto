@@ -26,8 +26,11 @@ type Draw struct {
 
 const cacheMaxAge = 12 * time.Hour
 
+// maxDownload caps a history download (the real files are well under 1 MB).
+const maxDownload = 32 << 20
+
 // loadHistory returns every drawing for g, newest first, downloading a fresh
-// copy from data.ny.gov when the local cache is missing or stale.
+// copy from data.ny.gov (SODA API) when the local cache is missing or stale.
 func loadHistory(g *Game, dataDir string, refresh bool) ([]Draw, error) {
 	path := filepath.Join(dataDir, g.Slug+".csv")
 	info, err := os.Stat(path)
@@ -60,16 +63,30 @@ func download(url, path string) error {
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("downloading winning numbers: %s", resp.Status)
 	}
-	tmp := path + ".tmp"
-	out, err := os.Create(tmp)
+	out, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(out, resp.Body); err != nil {
+	tmp := out.Name()
+	defer os.Remove(tmp) // no-op after a successful rename
+	if _, err := io.Copy(out, io.LimitReader(resp.Body, maxDownload)); err != nil {
 		out.Close()
-		return err
+		return fmt.Errorf("downloading winning numbers: %w", err)
 	}
 	if err := out.Close(); err != nil {
+		return err
+	}
+	// Only replace the cache with something that parses as winning numbers.
+	f, err := os.Open(tmp)
+	if err != nil {
+		return err
+	}
+	_, perr := parseHistory(f)
+	f.Close()
+	if perr != nil {
+		return fmt.Errorf("downloading winning numbers: response isn't usable (%v)", perr)
+	}
+	if err := os.Chmod(tmp, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
@@ -87,17 +104,19 @@ func parseHistory(r io.Reader) ([]Draw, error) {
 	if len(rows) < 2 {
 		return nil, fmt.Errorf("history file is empty")
 	}
+	// Column names differ between the old export ("Draw Date") and the SODA
+	// API ("draw_date"); normalize both to snake_case.
 	col := map[string]int{}
 	for i, h := range rows[0] {
-		col[strings.TrimSpace(h)] = i
+		col[strings.ReplaceAll(strings.ToLower(strings.TrimSpace(strings.TrimPrefix(h, "\ufeff"))), " ", "_")] = i
 	}
-	dateCol, ok1 := col["Draw Date"]
-	numCol, ok2 := col["Winning Numbers"]
+	dateCol, ok1 := col["draw_date"]
+	numCol, ok2 := col["winning_numbers"]
 	if !ok1 || !ok2 {
 		return nil, fmt.Errorf("unexpected history format: %v", rows[0])
 	}
-	specialCol, hasSpecial := col["Mega Ball"]
-	multCol, hasMult := col["Multiplier"]
+	specialCol, hasSpecial := col["mega_ball"]
+	multCol, hasMult := col["multiplier"]
 	dpCol, hasDP := col["double_play_winning_numbers"]
 
 	var draws []Draw
@@ -105,8 +124,8 @@ func parseHistory(r io.Reader) ([]Draw, error) {
 		if dateCol >= len(row) || numCol >= len(row) || (hasSpecial && specialCol >= len(row)) {
 			continue
 		}
-		d, err := time.Parse("01/02/2006", row[dateCol])
-		if err != nil {
+		d, ok := parseDrawDate(row[dateCol])
+		if !ok {
 			continue
 		}
 		fields := strings.Fields(row[numCol])
@@ -131,8 +150,22 @@ func parseHistory(r io.Reader) ([]Draw, error) {
 		}
 		draws = append(draws, draw)
 	}
+	if len(draws) == 0 {
+		return nil, fmt.Errorf("history file has no readable drawings")
+	}
 	sort.Slice(draws, func(i, j int) bool { return draws[i].Date.After(draws[j].Date) })
 	return draws, nil
+}
+
+// parseDrawDate accepts the old export's 01/02/2006 and SODA's ISO timestamps.
+func parseDrawDate(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	for _, layout := range []string{"01/02/2006", "2006-01-02T15:04:05.000", "2006-01-02T15:04:05", "2006-01-02"} {
+		if d, err := time.Parse(layout, s); err == nil {
+			return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC), true
+		}
+	}
+	return time.Time{}, false
 }
 
 // parseNumbers reads five white numbers followed by the special ball.

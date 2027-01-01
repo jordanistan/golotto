@@ -11,7 +11,7 @@ import (
 const numTiers = 9
 
 // tierCounts is how many of your tickets landed in each prize tier in one drawing.
-type tierCounts [numTiers]uint16
+type tierCounts [numTiers]uint32
 
 type mask [2]uint64
 
@@ -216,10 +216,31 @@ func (p Payout) gross(hist map[tierCounts]float64) dist {
 	}
 
 	main := dist{}
+	mrng := rand.New(rand.NewPCG(1, 2)) // fixed seed: the same tickets always give the same odds
 	for k, prob := range hist {
 		jackpot := float64(k[jt]) * p.jackpotValue
 		switch {
 		case len(g.Multipliers) > 0:
+			winners := 0
+			for t, c := range k {
+				if t != jt {
+					winners += int(c)
+				}
+			}
+			if winners > exactMultiplierWinners {
+				// Exact convolution grows explosively with the number of winning
+				// tickets; average over random multiplier assignments instead.
+				for s := 0; s < multiplierSamples; s++ {
+					sum := jackpot
+					for t, c := range k {
+						for i := 0; i < int(c) && t != jt; i++ {
+							sum += g.Prizes[t].Amount * pickMultiplier(g.Multipliers, mrng.Float64())
+						}
+					}
+					main[sum] += prob / multiplierSamples
+				}
+				continue
+			}
 			d := dist{jackpot: 1}
 			for t, c := range k {
 				for i := 0; i < int(c) && t != jt; i++ {
@@ -266,6 +287,23 @@ func (p Payout) gross(hist map[tierCounts]float64) dist {
 		dp[sum] += prob
 	}
 	return convolve(main, dp)
+}
+
+// Drawings where more than exactMultiplierWinners of your tickets win are
+// scored with multiplierSamples random multiplier assignments, not exactly.
+const (
+	exactMultiplierWinners = 16
+	multiplierSamples      = 64
+)
+
+// pickMultiplier returns the factor whose cumulative probability covers u in [0,1).
+func pickMultiplier(ms []Multiplier, u float64) float64 {
+	for _, m := range ms {
+		if u -= m.Prob; u < 0 {
+			return m.Factor
+		}
+	}
+	return ms[len(ms)-1].Factor
 }
 
 func multipliersOf(g *Game) []Multiplier {

@@ -70,6 +70,7 @@ func generateTickets(g *Game, s *Stats, n int, strategy string, rng *rand.Rand) 
 
 	used := map[[picksPerTicket]int]bool{}
 	var tickets []Ticket
+	var masks []mask // white-ball masks of tickets, for fast overlap checks
 	for len(tickets) < n {
 		var best [picksPerTicket]int
 		bestOverlap := picksPerTicket + 1
@@ -83,7 +84,7 @@ func generateTickets(g *Game, s *Stats, n int, strategy string, rng *rand.Rand) 
 			if used[w] || s.Drawn[w] || !acceptable(w, strategy) {
 				continue
 			}
-			ov := maxOverlap(w, tickets)
+			ov := maxOverlapMask(whiteMask(w), masks)
 			if ov < bestOverlap {
 				best, bestOverlap = w, ov
 			}
@@ -101,6 +102,7 @@ func generateTickets(g *Game, s *Stats, n int, strategy string, rng *rand.Rand) 
 			}
 		}
 		used[best] = true
+		masks = append(masks, whiteMask(best))
 		tickets = append(tickets, Ticket{White: best, Special: nextSpecial()})
 	}
 	return tickets
@@ -173,10 +175,15 @@ func acceptable(w [picksPerTicket]int, strategy string) bool {
 	return low <= 2 && longest < 3 && len(decades) >= 3 && !arithmetic
 }
 
-func maxOverlap(w [picksPerTicket]int, tickets []Ticket) int {
+// maxOverlapMask is maxOverlap using precomputed white-ball masks.
+func maxOverlapMask(w mask, masks []mask) int {
 	best := 0
-	for _, t := range tickets {
-		best = maxInt(best, overlap(w, t.White))
+	for _, m := range masks {
+		if c := w.and(m); c > best {
+			if best = c; best == picksPerTicket {
+				break
+			}
+		}
 	}
 	return best
 }
