@@ -3,6 +3,8 @@ package main
 // Regression tests for defects found in the release rehearsal (RELEASE_READINESS.md).
 
 import (
+	"encoding/json"
+	"errors"
 	"math"
 	"math/rand/v2"
 	"net/http"
@@ -230,4 +232,60 @@ func TestManyWinnerMultiplierSamplingUnbiased(t *testing.T) {
 	}
 	o := newOutcomes(newPayout(g, Options{}, 0, 0).gross(map[tierCounts]float64{k: 1}), Taxes{Filing: "single"})
 	near(t, "40 Mega Ball-only winners", o.mean(false), 40*g.Prizes[mbOnly].Amount*ev, 0.05)
+}
+
+// QA-19 / QA-15: when the live fetch fails, a cached jackpot may only be used
+// if no drawing has happened since it was fetched (the jackpot changes every
+// drawing). Future-dated or nonsensical caches are never trusted.
+func TestLoadLiveRejectsStaleOrBadCache(t *testing.T) {
+	g := findGame("powerball")
+	fetchErr := errors.New("powerball.com layout changed: no next drawing")
+	calls := 0
+	defer func(f func(*Game, time.Time) (Live, error), d time.Duration, n func() time.Time) {
+		fetchLiveFn, liveRetryDelay, liveNow = f, d, n
+	}(fetchLiveFn, liveRetryDelay, liveNow)
+	fetchLiveFn = func(*Game, time.Time) (Live, error) { calls++; return Live{}, fetchErr }
+	liveRetryDelay = 0
+	// Fixed clock: Thu Dec 31 2026, 18:00 UTC. The latest drawing was Wed Dec 30
+	// (settled 06:00 UTC Dec 31); the next is Sat Jan 2.
+	now := time.Date(2026, time.December, 31, 18, 0, 0, 0, time.UTC)
+	liveNow = func() time.Time { return now }
+	latest := date(2026, time.December, 30)
+	good := Live{Annuity: 165e6, Cash: 68.4e6, Sales: 11.6e6}
+	for _, c := range []struct {
+		name    string
+		live    Live
+		fetched time.Time
+		wantOK  bool
+		lag     bool // history is a week behind: only the draw schedule can tell
+	}{
+		{"fetched 70 days ago, before the latest drawing", Live{Annuity: 674e6, Cash: 289.1e6, Sales: 18e6}, now.AddDate(0, 0, -70), false, false},
+		{"fetched the day before the latest drawing", good, latest.Add(-12 * time.Hour), false, false},
+		{"fetched after the latest drawing, none scheduled since", good, now.Add(-90 * time.Minute), true, false},
+		{"fetched just after the latest drawing settled", good, latest.Add(drawSettled + time.Minute), true, false},
+		{"fetch time in the future", good, now.Add(48 * time.Hour), false, false},
+		{"history lags, but a scheduled drawing happened since", good, now.AddDate(0, 0, -4), false, true},
+		{"negative cash value", Live{Annuity: 165e6, Cash: -5e6, Sales: 11.6e6}, now.Add(-10 * time.Minute), false, false},
+	} {
+		dir := t.TempDir()
+		b, _ := json.Marshal(cachedLive{c.live, c.fetched})
+		if err := os.WriteFile(filepath.Join(dir, "powerball-live.json"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		calls = 0
+		hist := latest
+		if c.lag {
+			hist = latest.AddDate(0, 0, -7)
+		}
+		l, err := loadLive(g, hist, dir)
+		if c.wantOK && (err != nil || l != c.live) {
+			t.Errorf("%s: got %+v, %v; want the cached value", c.name, l, err)
+		}
+		if !c.wantOK && err == nil {
+			t.Errorf("%s: used the cache %+v instead of reporting the failure", c.name, l)
+		}
+		if calls == 0 {
+			t.Errorf("%s: never tried a live fetch", c.name)
+		}
+	}
 }

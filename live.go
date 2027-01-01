@@ -24,6 +24,13 @@ type Live struct {
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
 
+// fetchLiveFn and liveRetryDelay are variables so tests can run offline.
+var (
+	fetchLiveFn    = fetchLive
+	liveRetryDelay = time.Second
+	liveNow        = time.Now
+)
+
 // cachedLive is the last successful fetch, kept for when the lottery site is down.
 type cachedLive struct {
 	Live
@@ -31,33 +38,67 @@ type cachedLive struct {
 }
 
 // loadLive fetches live data (retrying, since powerball.com intermittently serves
-// a page without the numbers) and falls back to the last good copy on disk.
+// a page without the numbers) and falls back to the last good copy on disk, but
+// only if that copy is still current: see cacheUsable.
 func loadLive(g *Game, latest time.Time, dataDir string) (Live, error) {
 	path := filepath.Join(dataDir, g.Slug+"-live.json")
+	now := liveNow()
 	var cached cachedLive
-	if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &cached) == nil &&
-		time.Since(cached.Fetched) < time.Hour {
-		return cached.Live, nil
+	haveCache := false
+	if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &cached) == nil {
+		haveCache = true
+		if cacheUsable(g, cached, latest, now) == nil && now.Sub(cached.Fetched) < time.Hour {
+			return cached.Live, nil
+		}
 	}
 	var l Live
 	var err error
 	for attempt := 0; attempt < 4; attempt++ {
 		if attempt > 0 {
-			time.Sleep(time.Duration(attempt) * time.Second)
+			time.Sleep(time.Duration(attempt) * liveRetryDelay)
 		}
-		if l, err = fetchLive(g, latest); err == nil {
-			if b, err := json.Marshal(cachedLive{l, time.Now()}); err == nil {
+		if l, err = fetchLiveFn(g, latest); err == nil {
+			if b, err := json.Marshal(cachedLive{l, liveNow()}); err == nil {
 				_ = os.MkdirAll(dataDir, 0o755)
 				_ = os.WriteFile(path, b, 0o644)
 			}
 			return l, nil
 		}
 	}
-	if !cached.Fetched.IsZero() {
-		fmt.Fprintf(os.Stderr, "warning: %v; using jackpot data from %s\n", err, cached.Fetched.Format("Jan 2 15:04"))
+	if haveCache {
+		if why := cacheUsable(g, cached, latest, now); why != nil {
+			return Live{}, fmt.Errorf("%v; the saved copy wasn't used because %v", err, why)
+		}
+		fmt.Fprintf(os.Stderr, "warning: %v; using jackpot data from %s (no drawing since)\n", err, cached.Fetched.Format("Jan 2 15:04"))
 		return cached.Live, nil
 	}
 	return l, err
+}
+
+// drawSettled is how long after a drawing's date (midnight UTC) its jackpot
+// roll-over can be assumed to show: drawings are ~11 pm Eastern, 04:00 UTC.
+const drawSettled = 30 * time.Hour
+
+// cacheUsable says why a saved jackpot can't stand in for a live one, or nil.
+// The jackpot changes with every drawing, so a copy fetched before the most
+// recent drawing settled is out of date.
+func cacheUsable(g *Game, c cachedLive, latest, now time.Time) error {
+	switch {
+	case c.Annuity <= 0 || c.Cash <= 0 || c.Sales <= 0 || c.Cash > c.Annuity:
+		return fmt.Errorf("it holds impossible values")
+	case c.Fetched.After(now.Add(5 * time.Minute)):
+		return fmt.Errorf("its time stamp (%s) is in the future", c.Fetched.Format("Jan 2 2006 15:04"))
+	case c.Fetched.Before(latest.Add(drawSettled)):
+		return fmt.Errorf("it is from %s, before the %s drawing", c.Fetched.Format("Jan 2 2006"), latest.Format("Jan 2"))
+	}
+	// The winning-number history can lag a day, so also check the schedule.
+	day := time.Date(c.Fetched.Year(), c.Fetched.Month(), c.Fetched.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
+	for ; !day.Add(drawSettled).After(now); day = day.AddDate(0, 0, 1) {
+		if g.isDrawDay(day) && day.Add(drawSettled).After(c.Fetched) {
+			return fmt.Errorf("it is from %s, before the %s drawing", c.Fetched.Format("Jan 2 2006"), day.Format("Jan 2"))
+		}
+	}
+	return nil
 }
 
 func fetchLive(g *Game, latest time.Time) (Live, error) {
