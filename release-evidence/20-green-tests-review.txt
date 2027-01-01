@@ -1,0 +1,9 @@
+--- PASS: TestMegaMillionsMultiplierEV (0.97s)
+--- PASS: TestLoadTicketsBadHeaderDate (0.00s)
+--- PASS: TestLoadTicketsReportsSkippedLines (0.02s)
+--- PASS: TestManyWinnerMultiplierSamplingUnbiased (0.00s)
+--- PASS: TestManyWinnerSamplingDeterministic (0.04s)
+--- PASS: TestTicketsForBudget (0.00s)
+--- PASS: TestLoadTicketsBadHeaderDateMessage (0.00s)
+--- PASS: TestLooksLikeTicket (0.00s)
+ok  	github.com/jordanistan/golotto	1.055s

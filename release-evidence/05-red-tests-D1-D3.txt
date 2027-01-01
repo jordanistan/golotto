@@ -1,0 +1,10 @@
+--- FAIL: TestParseHistoryNoValidRows (0.00s)
+    rehearsal_test.go:23: no good rows: got 0 draws and no error
+--- FAIL: TestDownloadKeepsGoodCacheOnBadBody (0.00s)
+    rehearsal_test.go:42: download accepted a non-CSV body
+    rehearsal_test.go:45: cache was overwritten with "<html><body>Down for maintenance</body></html>"
+--- FAIL: TestTierCountsNoOverflow (0.07s)
+    rehearsal_test.go:71: no outcome counts 70000 jackpot tickets: map[[0 4464 0 0 0 0 0 0 0]:25 [4464 0 0 0 0 0 0 0 0]:1]
+FAIL
+FAIL	github.com/jordanistan/golotto	0.083s
+FAIL

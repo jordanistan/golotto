@@ -1,0 +1,12 @@
+--- FAIL: TestTicketsForBudget (0.00s)
+    rehearsal_test.go:334: R14: error doesn't name the game: $1.99 doesn't buy a $2 ticket
+--- FAIL: TestLooksLikeTicket (0.00s)
+    rehearsal_test.go:366: looksLikeTicket("03-24-53-57-68-24") = false, want true
+    rehearsal_test.go:366: looksLikeTicket("03 24 53 57 168 [24]") = false, want true
+    rehearsal_test.go:366: looksLikeTicket("03 24 53 57 068 [24]") = false, want true
+    rehearsal_test.go:366: looksLikeTicket("I bought 5 tickets for 2 draws at 3 stores on 4 days with 1 friend") = true, want false
+--- FAIL: TestCurrentJackpotMarksRoughDefaults (0.00s)
+    rehearsal_test.go:415: partial override: placeholders = 
+FAIL
+FAIL	github.com/jordanistan/golotto	0.004s
+FAIL

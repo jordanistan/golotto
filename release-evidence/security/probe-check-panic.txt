@@ -1,0 +1,7 @@
+panic: runtime error: index out of range [0] with length 0
+
+goroutine 1 [running]:
+main.runCheck({0x7ffdf96ee803, 0x20}, {0x0?, 0x2?}, {0x0, 0x0}, {0x7ffdf96ee82a, 0x39}, {{0x73e797, 0x6}, ...})
+	/tmp/claude-1000/s/008022898862/scratchpad/sec/work/check.go:173 +0x189b
+main.main()
+	/tmp/claude-1000/s/008022898862/scratchpad/sec/work/main.go:58 +0x13f7

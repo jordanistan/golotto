@@ -1,0 +1,79 @@
+=== RUN   TestCheckTicket
+--- PASS: TestCheckTicket (0.00s)
+=== RUN   TestTicketFileRoundTrip
+--- PASS: TestTicketFileRoundTrip (0.00s)
+=== RUN   TestNextDraw
+--- PASS: TestNextDraw (0.00s)
+=== RUN   TestFederalTax
+--- PASS: TestFederalTax (0.00s)
+=== RUN   TestNewTaxesErrors
+--- PASS: TestNewTaxesErrors (0.00s)
+=== RUN   TestParseHistory
+--- PASS: TestParseHistory (0.00s)
+=== RUN   TestParseLive
+--- PASS: TestParseLive (0.00s)
+=== RUN   TestGammaQ
+--- PASS: TestGammaQ (0.00s)
+=== RUN   TestRandomnessTests
+--- PASS: TestRandomnessTests (0.02s)
+=== RUN   TestGenerateTickets
+--- PASS: TestGenerateTickets (0.01s)
+=== RUN   TestSplitModel
+--- PASS: TestSplitModel (0.00s)
+=== RUN   TestTierOddsMatchPublished
+--- PASS: TestTierOddsMatchPublished (0.00s)
+=== RUN   TestMultiplierTablesSumToOne
+--- PASS: TestMultiplierTablesSumToOne (0.00s)
+=== RUN   TestExactHistogramOneTicket
+--- PASS: TestExactHistogramOneTicket (0.56s)
+=== RUN   TestSampledAgreesWithExact
+--- PASS: TestSampledAgreesWithExact (1.69s)
+=== RUN   TestAddOnExpectedValues
+--- PASS: TestAddOnExpectedValues (1.63s)
+=== RUN   TestMegaMillionsMultiplierEV
+--- PASS: TestMegaMillionsMultiplierEV (0.62s)
+=== RUN   TestTicketsNeeded
+--- PASS: TestTicketsNeeded (0.00s)
+=== RUN   TestPlaySeasonDeterministic
+--- PASS: TestPlaySeasonDeterministic (0.00s)
+=== RUN   TestParseHistoryNoValidRows
+--- PASS: TestParseHistoryNoValidRows (0.00s)
+=== RUN   TestDownloadKeepsGoodCacheOnBadBody
+--- PASS: TestDownloadKeepsGoodCacheOnBadBody (0.00s)
+=== RUN   TestTierCountsNoOverflow
+--- PASS: TestTierCountsNoOverflow (0.01s)
+=== RUN   TestParseHistorySODAFormat
+--- PASS: TestParseHistorySODAFormat (0.00s)
+=== RUN   TestLoadTicketsBadHeaderDate
+--- PASS: TestLoadTicketsBadHeaderDate (0.00s)
+=== RUN   TestLoadTicketsGameOverrideDropsAddOns
+--- PASS: TestLoadTicketsGameOverrideDropsAddOns (0.00s)
+=== RUN   TestLoadTicketsReportsSkippedLines
+--- PASS: TestLoadTicketsReportsSkippedLines (0.01s)
+=== RUN   TestIsDrawDay
+--- PASS: TestIsDrawDay (0.00s)
+=== RUN   TestValidateFlags
+--- PASS: TestValidateFlags (0.00s)
+=== RUN   TestTicketsForTotalBounded
+--- PASS: TestTicketsForTotalBounded (17.94s)
+=== RUN   TestManyWinnerMultiplierSamplingUnbiased
+--- PASS: TestManyWinnerMultiplierSamplingUnbiased (0.00s)
+=== RUN   TestLoadLiveRejectsStaleOrBadCache
+warning: powerball.com layout changed: no next drawing; using jackpot data from Dec 31 16:30 (no drawing since)
+warning: powerball.com layout changed: no next drawing; using jackpot data from Dec 31 06:01 (no drawing since)
+--- PASS: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+=== RUN   TestManyWinnerSamplingDeterministic
+--- PASS: TestManyWinnerSamplingDeterministic (0.03s)
+=== RUN   TestTicketsForBudget
+--- PASS: TestTicketsForBudget (0.00s)
+=== RUN   TestLoadTicketsBadHeaderDateMessage
+--- PASS: TestLoadTicketsBadHeaderDateMessage (0.00s)
+=== RUN   TestLooksLikeTicket
+--- PASS: TestLooksLikeTicket (0.00s)
+=== RUN   TestLoadLiveRejectsPreDrawCacheAfterDrawStarts
+--- PASS: TestLoadLiveRejectsPreDrawCacheAfterDrawStarts (0.00s)
+=== RUN   TestCurrentJackpotMarksRoughDefaults
+warning: couldn't fetch the live jackpot (site down); using rough defaults, override with -jackpot/-annuity/-sales
+--- PASS: TestCurrentJackpotMarksRoughDefaults (0.00s)
+PASS
+ok  	github.com/jordanistan/golotto	22.526s

@@ -1,0 +1,70 @@
+== https://data.ny.gov/api/views/d6yy-54nr/rows.csv?accessType=DOWNLOAD
+HTTP/1.1 410 Gone
+Server: nginx
+Date: Fri, 01 Jan 2027 16:30:42 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Access-Control-Allow-Origin: *
+Deprecation: @1791331200
+Sunset: Tue, 22 Dec 2026 00:00:00 GMT
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="deprecation"; type="text/html"
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="sunset"; type="text/html"
+Deprecation: @1791331200
+Sunset: Tue, 22 Dec 2026 00:00:00 GMT
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="deprecation"; type="text/html"
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="sunset"; type="text/html"
+X-Error-Code: feature_deprecated
+X-Error-Message: This feature has been deprecated
+X-Socrata-RequestId: c1178da5558882d1d873b17b238dca5c
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+{
+  "code" : "feature_deprecated",
+  "deprecatedAt" : 1791331200,
+  "deprecationInfoLink" : "https://support.socrata.com/hc/en-us/articles/43491231777047",
+  "error" : true,
+  "message" : "This feature has been deprecated",
+  "sunsetAt" : 17978
+== https://data.ny.gov/api/views/5xaw-6ayf/rows.csv?accessType=DOWNLOAD
+HTTP/1.1 410 Gone
+Server: nginx
+Date: Fri, 01 Jan 2027 16:30:42 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Access-Control-Allow-Origin: *
+Deprecation: @1791331200
+Sunset: Tue, 22 Dec 2026 00:00:00 GMT
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="deprecation"; type="text/html"
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="sunset"; type="text/html"
+Deprecation: @1791331200
+Sunset: Tue, 22 Dec 2026 00:00:00 GMT
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="deprecation"; type="text/html"
+Link: <https://support.socrata.com/hc/en-us/articles/43491231777047>; rel="sunset"; type="text/html"
+X-Error-Code: feature_deprecated
+X-Error-Message: This feature has been deprecated
+X-Socrata-RequestId: 9af86c161bd063b327d5ae472ebccc86
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+{
+  "code" : "feature_deprecated",
+  "deprecatedAt" : 1791331200,
+  "deprecationInfoLink" : "https://support.socrata.com/hc/en-us/articles/43491231777047",
+  "error" : true,
+  "message" : "This feature has been deprecated",
+  "sunsetAt" : 17978
+== https://data.ny.gov/resource/d6yy-54nr.csv?$limit=3&$order=draw_date%20DESC
+"draw_date","winning_numbers","multiplier","double_play_winning_numbers"
+"2026-12-30T00:00:00.000","08 11 22 30 58 10","3","05 23 27 46 54 19"
+"2026-12-28T00:00:00.000","12 39 40 43 53 18","2","02 29 40 46 67 07"
+"2026-12-26T00:00:00.000","27 40 52 65 66 03","2","07 18 28 56 66 18"
+
+HTTP 200
+== https://data.ny.gov/resource/5xaw-6ayf.csv?$limit=3&$order=draw_date%20DESC
+"draw_date","winning_numbers","mega_ball","multiplier"
+"2026-12-29T00:00:00.000","02 08 28 52 55","05",
+"2026-12-25T00:00:00.000","03 18 30 42 65","06",
+"2026-12-22T00:00:00.000","13 17 20 32 50","20",
+
+HTTP 200

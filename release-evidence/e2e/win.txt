@@ -1,0 +1,4 @@
+# golotto game=powerball draw=2026-12-30 powerplay=true doubleplay=true
+08 11 22 40 50  [10]
+05 23 27 01 02  [19]
+60 61 62 63 64  [01]

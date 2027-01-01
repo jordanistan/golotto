@@ -1,0 +1,14 @@
+--- FAIL: TestManyWinnerSamplingDeterministic (0.01s)
+    rehearsal_test.go:311: run 1: P(>= $400) = 0.816015624999999, first run 0.8089843749999982
+--- FAIL: TestTicketsForBudget (0.00s)
+    rehearsal_test.go:331: ticketsForBudget(4002, 2, 2000) = 2001, <nil>
+    rehearsal_test.go:331: ticketsForBudget(1e+300, 2, 2000) = -9223372036854775808, <nil>
+    rehearsal_test.go:331: ticketsForBudget(1.99, 2, 2000) = 0, <nil>
+--- FAIL: TestLoadTicketsBadHeaderDateMessage (0.00s)
+    rehearsal_test.go:342: error = /tmp/TestLoadTicketsBadHeaderDateMessage2969332253/001/tickets.txt: drawing date "2026-13-45" in the header isn't a real date; fix it or use -date
+--- FAIL: TestLooksLikeTicket (0.00s)
+    rehearsal_test.go:359: looksLikeTicket("Powerball: 03 24 53 57 68 [24]") = false, want true
+    rehearsal_test.go:359: looksLikeTicket("Ticket 1: 03 24 53 57 68 [24]") = false, want true
+FAIL
+FAIL	github.com/jordanistan/golotto	0.018s
+FAIL

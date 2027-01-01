@@ -1,0 +1,5 @@
+--- PASS: TestLoadTicketsReportsSkippedLines (0.00s)
+--- PASS: TestTicketsForBudget (0.00s)
+--- PASS: TestLooksLikeTicket (0.00s)
+--- PASS: TestCurrentJackpotMarksRoughDefaults (0.00s)
+ok  	github.com/jordanistan/golotto	0.009s

@@ -1,0 +1,8 @@
+--- FAIL: TestLoadLiveRejectsPreDrawCacheAfterDrawStarts (0.00s)
+    rehearsal_test.go:385: used the pre-drawing jackpot {Annuity:1e+09 Cash:4.5e+08 Sales:3e+07 Rough:false} after the drawing started
+    rehearsal_test.go:388: skipped the live fetch because the cache was under an hour old
+--- FAIL: TestCurrentJackpotMarksRoughDefaults (0.00s)
+    rehearsal_test.go:400: fallback jackpot not marked rough: {Annuity:2e+08 Cash:9e+07 Sales:1.5e+07 Rough:false}
+FAIL
+FAIL	github.com/jordanistan/golotto	0.009s
+FAIL

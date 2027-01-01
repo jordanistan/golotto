@@ -1,0 +1,20 @@
+warning: powerball.com layout changed: no next drawing; using jackpot data from Oct 23 11:20
+warning: powerball.com layout changed: no next drawing; using jackpot data from Dec 29 12:00
+warning: powerball.com layout changed: no next drawing; using jackpot data from Dec 31 12:00
+--- FAIL: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+    rehearsal_test.go:274: fetched 70 days ago, before the latest drawing: used the cache {Annuity:6.74e+08 Cash:2.891e+08 Sales:1.8e+07} instead of reporting the failure
+    rehearsal_test.go:274: fetched the day before the latest drawing: used the cache {Annuity:1.65e+08 Cash:6.84e+07 Sales:1.16e+07} instead of reporting the failure
+    rehearsal_test.go:274: fetch time in the future: used the cache {Annuity:1.65e+08 Cash:6.84e+07 Sales:1.16e+07} instead of reporting the failure
+    rehearsal_test.go:277: fetch time in the future: never tried a live fetch
+    rehearsal_test.go:274: negative cash value: used the cache {Annuity:1.65e+08 Cash:-5e+06 Sales:1.16e+07} instead of reporting the failure
+    rehearsal_test.go:277: negative cash value: never tried a live fetch
+FAIL
+FAIL	github.com/jordanistan/golotto	0.007s
+FAIL
+ok  	github.com/jordanistan/golotto	0.006s
+### with schedule check disabled:
+--- FAIL: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+    rehearsal_test.go:283: history lags, but a scheduled drawing happened since: used the cache {Annuity:1.65e+08 Cash:6.84e+07 Sales:1.16e+07} instead of reporting the failure
+FAIL
+FAIL	github.com/jordanistan/golotto	0.009s
+FAIL
