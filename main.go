@@ -47,8 +47,17 @@ func main() {
 	dataDir := flag.String("data", "data", "directory for cached winning-number history")
 	seed := flag.Uint64("seed", 0, "random seed (0 = random)")
 	check := flag.String("check", "", "check a saved ticket file (e.g. combo-list.txt) against the drawing results")
+	maxTickets := flag.Int("max-tickets", 2_000, "refuse budgets that buy more tickets than this (the odds work gets slow)")
 	checkDate := flag.String("date", "", "with -check: drawing date to check, e.g. 2026-10-24 (default: the file's date)")
 	flag.Parse()
+
+	if err := validateFlags(flagValues{
+		Budget: *budget, Target: *target, Income: *income, LocalTax: *localTax, QuickPick: *quickPick, Bias: *bias,
+		Cash: *cash, Annuity: *annuity, Sales: *sales,
+		Draws: *draws, Trials: *trials, Sims: *sims, ExactMax: *exactMax, MaxTickets: *maxTickets,
+	}); err != nil {
+		fatalf("%v", err)
+	}
 
 	if *check != "" {
 		tax, err := newTaxes(*filing, *income, *state, *localTax)
@@ -85,9 +94,9 @@ func main() {
 		fatalf("California doesn't offer Power Play or Double Play")
 	}
 	cost := g.costPerTicket(opts)
-	n := int(*budget / cost)
-	if n < 1 {
-		fatalf("$%.2f doesn't buy a $%.0f %s ticket", *budget, cost, g.Name)
+	n, err := ticketsForBudget(*budget, cost, *maxTickets, g.Name)
+	if err != nil {
+		fatalf("%v", err)
 	}
 
 	s := *seed
@@ -146,7 +155,11 @@ func main() {
 	row(fmt.Sprintf("Take home $%s+ (after tax)", commas(*target)), pct(withJP.atLeast(*target, true)))
 	row("Typical (median) take-home", fmt.Sprintf("$%.0f", withJP.median()))
 	row("Average take-home, no jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)", noJP.mean(true), 100*noJP.mean(true)/spent))
-	row("Average take-home, with jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)", withJP.mean(true), 100*withJP.mean(true)/spent))
+	roughNote := ""
+	if live.Rough {
+		roughNote = "  [placeholder jackpot, see below]"
+	}
+	row("Average take-home, with jackpot", fmt.Sprintf("$%.2f  (%.0f cents per dollar spent)%s", withJP.mean(true), 100*withJP.mean(true)/spent, roughNote))
 
 	printJackpot(g, tickets, live, split, share, tax)
 
@@ -158,6 +171,9 @@ func main() {
 		fmt.Printf("\n  To win $%s+ in total (many small prizes added up) in 90%% of drawings you'd need about\n", commas(*target))
 		fmt.Printf("  %s tickets ($%s), and on average you'd take home only $%s of that after tax.\n",
 			commas(float64(total)), commas(float64(total)*g.TicketPrice), commas(float64(total)*perTicket))
+	} else {
+		fmt.Printf("\n  Even %s tickets ($%s) wouldn't win $%s+ in total (many small prizes added up) in 90%% of drawings.\n",
+			commas(maxTotalSearch), commas(maxTotalSearch*g.TicketPrice), commas(*target))
 	}
 	fmt.Printf("  For a 90%% chance at a single $%s+ prize you'd need about %s tickets ($%s),\n",
 		commas(*target), commas(need), commas(need*g.TicketPrice))
@@ -168,6 +184,9 @@ func main() {
 	}
 	season := playSeason(withJP, *draws, *trials, spent, *target, rng)
 	printSeason(g, season, *target)
+	if live.Rough {
+		fmt.Printf("    (includes the placeholder %s; see the jackpot note above)\n", live.Placeholder)
+	}
 
 	if tax.State == "CA" {
 		fmt.Println("\n  Note: California pays every non-jackpot prize pari-mutuel (a share of a pool), so real\n  California prizes vary from draw to draw and are usually lower than the fixed amounts used here.")
@@ -188,7 +207,7 @@ func currentJackpot(g *Game, latest time.Time, dataDir string, cash, annuity, sa
 	fetched, err := loadLive(g, latest, dataDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "warning: couldn't fetch the live jackpot (%v); using rough defaults, override with -jackpot/-annuity/-sales\n", err)
-		fetched = Live{Annuity: 200e6, Cash: 90e6, Sales: 15e6}
+		fetched = Live{Annuity: 200e6, Cash: 90e6, Sales: 15e6, Rough: true}
 		if g.Slug == "megamillions" {
 			fetched.Sales = 5e6
 		}
@@ -201,6 +220,20 @@ func currentJackpot(g *Game, latest time.Time, dataDir string, cash, annuity, sa
 	}
 	if l.Sales <= 0 {
 		l.Sales = fetched.Sales
+	}
+	// Name only the figures that actually came from the placeholder defaults.
+	if fetched.Rough {
+		var ph []string
+		for _, f := range []struct {
+			given bool
+			name  string
+		}{{annuity > 0, "advertised jackpot"}, {cash > 0, "cash value"}, {sales > 0, "ticket sales"}} {
+			if !f.given {
+				ph = append(ph, f.name)
+			}
+		}
+		l.Placeholder = strings.Join(ph, ", ")
+		l.Rough = len(ph) > 0
 	}
 	return l
 }
@@ -295,6 +328,10 @@ func printJackpot(g *Game, tickets []Ticket, live Live, split SplitModel, share 
 	jp := 1 / (binomial(g.WhiteMax, picksPerTicket) * float64(g.SpecialMax))
 	fmt.Printf("\n  Jackpot: $%s advertised, $%s cash; about %s tickets sold per drawing.\n",
 		commas(live.Annuity), commas(live.Cash), commas(live.Sales))
+	if live.Rough {
+		fmt.Printf("  (ROUGH PLACEHOLDER for the %s: the live jackpot couldn't be fetched, so jackpot\n", live.Placeholder)
+		fmt.Println("   figures here and in the one-year view are estimates. Pass -jackpot, -annuity and -sales for real numbers.)")
+	}
 	fmt.Printf("  Chance one of your tickets hits it: 1 in %s.\n", commas(1/(jp*float64(len(tickets)))))
 	fmt.Printf("  If you do, you'd expect to keep %.1f%% of it after splits (a birthday ticket like %s: %.1f%%),\n",
 		share*100, birthday, split.Share(g, birthday)*100)
@@ -338,6 +375,20 @@ func commas(v float64) string {
 	return s
 }
 
+// ticketsForBudget is how many whole tickets budget buys, refusing fewer than
+// one or more than max (checked before converting, so huge budgets can't overflow).
+func ticketsForBudget(budget, cost float64, max int, name string) (int, error) {
+	whole := math.Floor(budget / cost)
+	if whole < 1 {
+		return 0, fmt.Errorf("$%.2f doesn't buy a $%.0f %s ticket", budget, cost, name)
+	}
+	if whole > float64(max) {
+		return 0, fmt.Errorf("$%s buys more than %s tickets, which would take a very long time to analyze; lower -budget or raise -max-tickets",
+			commas(budget), commas(float64(max)))
+	}
+	return int(whole), nil
+}
+
 func readLine(in *bufio.Reader, prompt string) string {
 	fmt.Print(prompt)
 	line, err := in.ReadString('\n')
@@ -350,7 +401,7 @@ func readLine(in *bufio.Reader, prompt string) string {
 func askFloat(in *bufio.Reader, prompt string) float64 {
 	for {
 		v, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(readLine(in, prompt)), "$")), 64)
-		if err == nil && v > 0 {
+		if err == nil && v > 0 && !math.IsInf(v, 0) {
 			return v
 		}
 	}

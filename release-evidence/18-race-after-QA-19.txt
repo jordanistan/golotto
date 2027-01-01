@@ -1,0 +1,1 @@
+ok  	github.com/jordanistan/golotto	246.684s

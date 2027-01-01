@@ -105,8 +105,13 @@ func ticketsNeeded(g *Game, amount, confidence, jackpotValue float64) float64 {
 	return math.Ceil(math.Log(1-confidence) / math.Log(1-p))
 }
 
+// maxTotalSearch bounds ticketsForTotal: beyond this many tickets the search
+// would take minutes, and the answer ("thousands of dollars") is already clear.
+const maxTotalSearch = 1 << 12
+
 // ticketsForTotal searches for roughly the fewest tickets whose combined prizes
 // reach target in one drawing with probability confidence (before tax, base game).
+// It returns -1 if even maxTotalSearch tickets aren't enough.
 func ticketsForTotal(g *Game, st *Stats, strategy string, target, confidence float64, rng *rand.Rand) int {
 	reaches := func(n int) bool {
 		tickets := generateTickets(g, st, n, strategy, rng)
@@ -116,7 +121,7 @@ func ticketsForTotal(g *Game, st *Stats, strategy string, target, confidence flo
 	}
 	hi := 1
 	for !reaches(hi) {
-		if hi >= 1<<16 {
+		if hi >= maxTotalSearch {
 			return -1
 		}
 		hi *= 2

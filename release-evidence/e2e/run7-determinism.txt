@@ -1,0 +1,10 @@
+### two runs: -game megamillions -budget 1500 -seed 42 -jackpot 1e8 -annuity 2e8 -sales 5e6 (timing lines removed), R1 fix
+diff (only the -out file name differs by design):
+325,326c325,326
+<  Saved to det1.txt for the Fri Jan 1 drawing ... try not to lose them
+<  After the drawing, check them with: go run . -check det1.txt
+---
+>  Saved to det2.txt for the Fri Jan 1 drawing ... try not to lose them
+>  After the drawing, check them with: go run . -check det2.txt
+=> otherwise IDENTICAL across 358 lines
+-check of the generated file: 0 'looks like a ticket' warnings

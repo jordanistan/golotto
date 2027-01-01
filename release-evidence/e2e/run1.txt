@@ -1,0 +1,72 @@
+### first run, empty data dir (live download)
+ Hello ....Are we feeling risky today? 
+Updating winning numbers.. .. .. ..
+
+Powerball: 2045 drawings on file; 1453 with white balls 1-69 (since Oct 2015), 1453 with Powerball 1-26 (since Oct 2015)
+Latest draw Wed Dec 30 2026: 08 11 22 30 58  [10]
+Most drawn : 21(128) 61(127) 64(127) 28(124) 23(121) 32(121) 36(121) 27(120)
+Least drawn: 13(80) 26(84) 46(86) 49(87) 34(88) 25(92) 22(93) 35(94)
+Top Powerballs: 14(68) 4(67) 21(65) 18(63) 20(63)
+
+Does the machine show any pattern? Each p is the chance a perfectly fair machine
+looks at least this unusual (below 0.05 would be worth a second look):
+  how often each white ball comes up       p = 0.26
+  how often each Powerball comes up        p = 0.59
+  repeats from the previous drawing        p = 0.43
+  odd/even balance                         p = 0.74
+  gaps between a number's appearances      p = 0.51
+  average total of the five numbers        p = 0.13
+  -> Everything looks exactly like a fair, random machine. No number is favored or 'due'.
+
+Starting Calculation.. .. .. ..
+
+ Winner Winner Chicken Dinner !!!  10 Powerball tickets (unpopular strategy: uniform odds, but avoids birthday numbers (1-31) and patterns other people play, so a win is less likely to be split)
+
+    1)  03 27 37 44 67  [04]
+    2)  32 36 44 62 66  [26]
+    3)  33 34 40 55 66  [02]
+    4)  29 49 54 56 58  [20]
+    5)  14 29 34 61 67  [06]
+    6)  11 28 39 49 68  [08]
+    7)  05 20 40 46 53  [07]
+    8)  22 25 36 38 59  [18]
+    9)  08 14 45 51 52  [09]
+   10)  28 30 33 50 69  [25]
+
+ Saved to t-pb.txt for the Sat Jan 2 drawing ... try not to lose them
+ After the drawing, check them with: go run . -check t-pb.txt
+
+Exact odds for these 10 tickets ($20), checked against all 292,201,338 possible drawings in 4.6s:
+Taxes: federal 2026 single brackets on top of $60,000 income, NY 10.90%.
+All lottery winnings are taxable income, even small ones.
+
+  Win anything at all                   : 39.6%
+  Win $20+ in prizes (before tax)       : 0.0976% (about 1 in 1,025)
+  Win a $100+ total (before tax)        : 0.0976% (about 1 in 1,025)
+  Take home $100+ (after tax)           : 0.0012% (about 1 in 84,451)
+  Typical (median) take-home            : $0
+  Average take-home, no jackpot         : $2.23  (11 cents per dollar spent)
+  Average take-home, with jackpot       : $3.43  (17 cents per dollar spent)
+
+  Jackpot: $165,000,000 advertised, $68,400,000 cash; about 11,623,110 tickets sold per drawing.
+  Chance one of your tickets hits it: 1 in 29,220,134.
+  If you do, you'd expect to keep 98.3% of it after splits (a birthday ticket like 03 07 12 19 25  [01]: 95.7%),
+  or $35,071,605 after tax.
+
+  To win $100+ in total (many small prizes added up) in 90% of drawings you'd need about
+  640 tickets ($1,280), and on average you'd take home only $143 of that after tax.
+  For a 90% chance at a single $100+ prize you'd need about 23,602 tickets ($47,204),
+  and on average you'd take home only $5,270 of that after tax.
+
+  Playing these tickets every drawing for 156 drawings (1.0 years): spent $3,120
+    Finish ahead of what you spent   : 0.1650% (about 1 in 606)
+    Win a $100+ prize at least once  : 14.7%
+    Total take-home, typical         : $209
+    Total take-home, unlucky 10%     : $179 or less
+    Total take-home, lucky 10%       : $272 or more
+    Typical net loss                 : $2,911
+
+  No pattern, history or 'card counting' changes these odds: every drawing is independent.
+  Play only what you're happy to lose. Problem gambling help: 1-800-GAMBLER
+(eval):1: command not found: bc
+exit=0 elapsed=s

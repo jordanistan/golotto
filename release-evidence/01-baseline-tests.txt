@@ -1,0 +1,40 @@
+=== RUN   TestCheckTicket
+--- PASS: TestCheckTicket (0.00s)
+=== RUN   TestTicketFileRoundTrip
+--- PASS: TestTicketFileRoundTrip (0.00s)
+=== RUN   TestNextDraw
+--- PASS: TestNextDraw (0.01s)
+=== RUN   TestFederalTax
+--- PASS: TestFederalTax (0.00s)
+=== RUN   TestNewTaxesErrors
+--- PASS: TestNewTaxesErrors (0.00s)
+=== RUN   TestParseHistory
+--- PASS: TestParseHistory (0.00s)
+=== RUN   TestParseLive
+--- PASS: TestParseLive (0.00s)
+=== RUN   TestGammaQ
+--- PASS: TestGammaQ (0.00s)
+=== RUN   TestRandomnessTests
+--- PASS: TestRandomnessTests (0.01s)
+=== RUN   TestGenerateTickets
+--- PASS: TestGenerateTickets (0.01s)
+=== RUN   TestSplitModel
+--- PASS: TestSplitModel (0.00s)
+=== RUN   TestTierOddsMatchPublished
+--- PASS: TestTierOddsMatchPublished (0.00s)
+=== RUN   TestMultiplierTablesSumToOne
+--- PASS: TestMultiplierTablesSumToOne (0.00s)
+=== RUN   TestExactHistogramOneTicket
+--- PASS: TestExactHistogramOneTicket (0.47s)
+=== RUN   TestSampledAgreesWithExact
+--- PASS: TestSampledAgreesWithExact (1.47s)
+=== RUN   TestAddOnExpectedValues
+--- PASS: TestAddOnExpectedValues (1.43s)
+=== RUN   TestMegaMillionsMultiplierEV
+--- PASS: TestMegaMillionsMultiplierEV (0.57s)
+=== RUN   TestTicketsNeeded
+--- PASS: TestTicketsNeeded (0.00s)
+=== RUN   TestPlaySeasonDeterministic
+--- PASS: TestPlaySeasonDeterministic (0.00s)
+PASS
+ok  	github.com/jordanistan/golotto	3.969s

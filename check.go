@@ -15,11 +15,18 @@ type TicketFile struct {
 	Draw    time.Time
 	Options Options
 	Tickets []Ticket
+	// Skipped are line numbers that looked like tickets but couldn't be read.
+	Skipped []int
 }
 
 var (
 	ticketLine = regexp.MustCompile(`^\s*(?:\d+\)\s*)?(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+\[(\d{1,2})\]`)
 	headerLine = regexp.MustCompile(`^# golotto (.*)$`)
+	// looksLikeTicket is a line holding five or more separate 1-3 digit numbers
+	// (3 so out-of-range typos like 168 are caught) separated only by spaces or
+	// punctuation, never words or parts of longer digit runs like years, that
+	// ticketLine rejected.
+	looksLikeTicket = regexp.MustCompile(`(?:^|[^\dA-Za-z])\d{1,3}(?:[^\dA-Za-z]+\d{1,3}){4,}(?:[^\dA-Za-z]|$)`)
 )
 
 func saveTickets(path string, tf TicketFile) error {
@@ -45,7 +52,10 @@ func loadTickets(path string, gameOverride string) (TicketFile, error) {
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 1<<20)
+	lineNo := 0
 	for sc.Scan() {
+		lineNo++
 		line := sc.Text()
 		if m := headerLine.FindStringSubmatch(line); m != nil {
 			for _, kv := range strings.Fields(m[1]) {
@@ -54,7 +64,9 @@ func loadTickets(path string, gameOverride string) (TicketFile, error) {
 				case "game":
 					tf.Game = findGame(v)
 				case "draw":
-					tf.Draw, _ = time.Parse("2006-01-02", v)
+					if tf.Draw, err = time.Parse("2006-01-02", v); err != nil {
+						return tf, fmt.Errorf("%s: the header's draw=%s isn't a real date (expected draw=2026-10-24); fix that line", path, v)
+					}
 				case "powerplay":
 					tf.Options.PowerPlay = v == "true"
 				case "doubleplay":
@@ -67,10 +79,23 @@ func loadTickets(path string, gameOverride string) (TicketFile, error) {
 			fields := m[1:]
 			t, _ := parseNumbers(fields)
 			tf.Tickets = append(tf.Tickets, t)
+		} else if looksLikeTicket.MatchString(line) {
+			tf.Skipped = append(tf.Skipped, lineNo)
 		}
 	}
+	if err := sc.Err(); err != nil {
+		return tf, fmt.Errorf("reading %s: %w", path, err)
+	}
 	if gameOverride != "" {
-		tf.Game = findGame(gameOverride)
+		if tf.Game = findGame(gameOverride); tf.Game == nil {
+			return tf, fmt.Errorf("unknown game %q (use powerball or megamillions)", gameOverride)
+		}
+	}
+	if tf.Game != nil && tf.Game.PowerPlay == nil {
+		tf.Options.PowerPlay = false
+	}
+	if tf.Game != nil && tf.Game.DoublePlay == nil {
+		tf.Options.DoublePlay = false
 	}
 	if tf.Game == nil {
 		return tf, fmt.Errorf("%s doesn't say which game it's for; add -game powerball or -game megamillions", path)
@@ -83,7 +108,7 @@ func loadTickets(path string, gameOverride string) (TicketFile, error) {
 			return tf, err
 		}
 	}
-	return tf, sc.Err()
+	return tf, nil
 }
 
 func validTicket(g *Game, t Ticket) error {
@@ -163,6 +188,9 @@ func runCheck(path, gameOverride, dateOverride, dataDir string, tax Taxes) {
 		fatalf("%v", err)
 	}
 	g := tf.Game
+	for _, n := range tf.Skipped {
+		fmt.Fprintf(os.Stderr, "warning: %s line %d looks like a ticket but isn't in the form \"03 24 53 57 68 [24]\"; it was NOT checked\n", path, n)
+	}
 	if dateOverride != "" {
 		if tf.Draw, err = time.Parse("2006-01-02", dateOverride); err != nil {
 			fatalf("-date must look like 2026-10-24")
@@ -189,6 +217,9 @@ func runCheck(path, gameOverride, dateOverride, dataDir string, tax Taxes) {
 		}
 	}
 	if draw == nil {
+		if !g.isDrawDay(tf.Draw) {
+			fatalf("%s doesn't draw on %ss (%s); check the date", g.Name, tf.Draw.Weekday(), tf.Draw.Format("Jan 2, 2006"))
+		}
 		if tf.Draw.After(history[0].Date) {
 			fmt.Printf("Results for the %s %s drawing aren't posted yet (latest is %s).\n",
 				g.Name, tf.Draw.Format("Mon Jan 2"), history[0].Date.Format("Mon Jan 2"))

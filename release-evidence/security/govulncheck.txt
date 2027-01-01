@@ -1,0 +1,85 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-7052
+    Excessive CPU usage in ReverseProxy when forwarding many trailers in
+    net/http/httputil
+  More info: https://pkg.go.dev/vuln/GO-2026-7052
+  Standard library
+    Found in: net/http/internal/http2@go1.27.4
+    Fixed in: net/http/internal/http2@go1.27.5
+    Example traces found:
+      #1: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.Close
+      #2: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.Close
+      #3: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #4: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #5: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.AddConn
+      #6: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.AddConn
+      #7: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.NewClientConn
+      #8: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.NewClientConn
+      #9: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.RoundTrip
+      #10: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.RoundTrip
+      #11: main.go:360:13: golotto.fatalf calls fmt.Fprintf, which eventually calls http2.chunkWriter.Write
+      #12: main.go:360:13: golotto.fatalf calls fmt.Fprintf, which eventually calls http2.chunkWriter.Write
+      #13: history.go:59:2: golotto.download calls http2.gzipReader.Close
+      #14: history.go:59:2: golotto.download calls http2.gzipReader.Close
+      #15: history.go:68:22: golotto.download calls io.Copy, which eventually calls http2.gzipReader.Read
+      #16: history.go:68:22: golotto.download calls io.Copy, which eventually calls http2.gzipReader.Read
+      #17: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.responseWriterState.declareTrailer
+      #18: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.responseWriterState.declareTrailer
+      #19: main.go:360:13: golotto.fatalf calls fmt.Fprintf, which eventually calls http2.stickyErrWriter.Write
+      #20: main.go:360:13: golotto.fatalf calls fmt.Fprintf, which eventually calls http2.stickyErrWriter.Write
+      #21: history.go:59:2: golotto.download calls http2.transportResponseBody.Close
+      #22: history.go:59:2: golotto.download calls http2.transportResponseBody.Close
+      #23: history.go:68:22: golotto.download calls io.Copy, which eventually calls http2.transportResponseBody.Read
+      #24: history.go:68:22: golotto.download calls io.Copy, which eventually calls http2.transportResponseBody.Read
+
+Vulnerability #2: GO-2026-7051
+    Excessive CPU consumption in IDNA processing in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-7051
+  Standard library
+    Found in: net/http@go1.27.4
+    Fixed in: net/http@go1.27.5
+    Example traces found:
+      #1: live.go:224:28: golotto.fetchMegaMillions calls http.Client.Do
+      #2: live.go:224:28: golotto.fetchMegaMillions calls http.Client.Do
+      #3: history.go:55:25: golotto.download calls http.Client.Get
+      #4: history.go:55:25: golotto.download calls http.Client.Get
+      #5: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #6: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #7: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.AddConn
+      #8: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.AddConn
+      #9: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.RoundTrip
+      #10: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls http2.Transport.RoundTrip
+      #11: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls httpcommon.EncodeHeaders
+      #12: history.go:55:25: golotto.download calls http.Client.Get, which eventually calls httpcommon.EncodeHeaders
+
+Vulnerability #3: GO-2026-7049
+    HTTPS proxy HTTP/2 connection pooled under target authority in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-7049
+  Standard library
+    Found in: net/http@go1.27.4
+    Fixed in: net/http@go1.27.5
+    Example traces found:
+      #1: live.go:224:28: golotto.fetchMegaMillions calls http.Client.Do
+      #2: history.go:55:25: golotto.download calls http.Client.Get
+
+Vulnerability #4: GO-2026-7038
+    Excessive memory consumption from unused JSON errors in decoding in
+    encoding/json
+  More info: https://pkg.go.dev/vuln/GO-2026-7038
+  Standard library
+    Found in: encoding/json@go1.27.4
+    Fixed in: encoding/json@go1.27.5
+    Example traces found:
+      #1: live.go:49:29: golotto.loadLive calls json.Marshal, which calls json.Marshal
+      #2: live.go:49:29: golotto.loadLive calls json.Marshal, which calls json.Marshal
+      #3: live.go:38:62: golotto.loadLive calls json.Unmarshal, which calls json.Unmarshal
+      #4: live.go:38:62: golotto.loadLive calls json.Unmarshal, which calls json.Unmarshal
+      #5: live.go:38:62: golotto.loadLive calls json.Unmarshal
+      #6: live.go:38:62: golotto.loadLive calls json.Unmarshal
+
+Your code is affected by 4 vulnerabilities from the Go standard library.
+This scan also found 2 vulnerabilities in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.

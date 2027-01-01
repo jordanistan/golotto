@@ -37,7 +37,7 @@ Total Number Combinations:	17,259,390
 
 ### 1. Install Go
 
-You need [Go](https://go.dev/dl/) 1.22 or newer and an internet connection (the script downloads
+You need [Go](https://go.dev/dl/) 1.26 or newer (Go downloads the 1.27.5 toolchain it builds with automatically) and an internet connection (the script downloads
 the winning numbers and the current jackpot). Check with:
 
 ```
@@ -120,6 +120,7 @@ ticket, like `03 24 53 57 68 [24]`.
 | `-out` | where to save your tickets | `combo-list.txt` |
 | `-check`, `-date` | check a ticket file, optionally for a specific drawing | |
 | `-refresh` | re-download the winning numbers now | off |
+| `-max-tickets` | refuse budgets that buy more tickets than this (analysis slows down a lot) | `2000` |
 
 Run `go run . -h` for the full list.
 
@@ -134,7 +135,8 @@ data readers, ticket generation and the checker.
 
 ## What it does
 
-1. **History.** Downloads every winning number from data.ny.gov (cached in `data/` for 12 hours).
+1. **History.** Downloads every winning number from the data.ny.gov SODA API (cached in `data/`
+   for 12 hours). A download that isn't valid winning-number data never replaces a good cache.
 2. **Pattern checks.** Six statistical tests: how often each ball comes up, repeats from the
    previous drawing, odd/even balance, gaps between a number's appearances, and the average
    total. Each one asks whether the machine looks any different from a fair one.
@@ -145,7 +147,9 @@ data readers, ticket generation and the checker.
    drawn, keeps your tickets from overlapping, and (by default) avoids the 1-31 birthday
    numbers and patterns that crowds play.
 5. **Exact odds.** Checks your tickets against every possible drawing (292 million for
-   Powerball, about 2 seconds). With more than 300 tickets it samples random drawings instead.
+   Powerball: a few seconds for a handful of tickets, about 30 seconds for 300). With more than
+   300 tickets it samples random drawings instead. Mega Millions drawings where more than 16 of
+   your tickets win are scored by sampling their multipliers rather than exactly.
    Includes Power Play, Double Play, and Mega Millions' built-in multiplier.
 6. **After-tax amounts.** Uses the 2026 federal brackets on top of your income, plus your
    state's rate. California doesn't tax lottery prizes, but pays its prizes pari-mutuel (as a

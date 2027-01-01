@@ -1,0 +1,4 @@
+--- PASS: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+--- PASS: TestLoadLiveRejectsPreDrawCacheAfterDrawStarts (0.00s)
+--- PASS: TestCurrentJackpotMarksRoughDefaults (0.00s)
+ok  	github.com/jordanistan/golotto	0.011s

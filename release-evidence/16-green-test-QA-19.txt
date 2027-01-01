@@ -1,0 +1,9 @@
+=== RUN   TestLoadLiveRejectsStaleOrBadCache
+warning: powerball.com layout changed: no next drawing; using jackpot data from Dec 31 12:00 (no drawing since)
+--- PASS: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+PASS
+ok  	github.com/jordanistan/golotto	0.004s
+--- PASS: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+ok  	github.com/jordanistan/golotto	0.008s
+--- PASS: TestLoadLiveRejectsStaleOrBadCache (0.00s)
+ok  	github.com/jordanistan/golotto	0.008s

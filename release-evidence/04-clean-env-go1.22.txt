@@ -1,0 +1,6 @@
+## clean clone fe8af5e
+go: downloading go1.22.12 (linux/amd64)
+go version go1.22.12 linux/amd64
+build go1.22.12 OK
+vet go1.22 OK
+ok  	github.com/jordanistan/golotto	8.842s

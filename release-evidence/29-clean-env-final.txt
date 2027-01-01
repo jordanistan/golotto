@@ -1,0 +1,9 @@
+## clean clone 560e7f6
+go version go1.22.12 linux/amd64
+build go1.22.12 OK
+vet go1.22.12 OK
+ok  	github.com/jordanistan/golotto	22.788s
+go version go1.27.5 linux/amd64
+build go1.27.5 OK
+vet go1.27.5 OK
+ok  	github.com/jordanistan/golotto	22.106s

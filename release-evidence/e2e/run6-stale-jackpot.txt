@@ -1,0 +1,33 @@
+(both builds use the same old-format history from Oct 2026 so the baseline can parse it; its latest drawing is Wed Oct 21 2026, see below)
+### golotto-base: Oct 23 jackpot cache, live fetch blocked (HTTPS_PROXY to a closed port)
+Latest draw Wed Oct 21 2026: 01 21 44 50 57  [05]
+warning: Get "https://www.powerball.com/": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused; using jackpot data from Oct 23 17:39
+  Average take-home, with jackpot       : $8.65  (43 cents per dollar spent)
+  Jackpot: $674,000,000 advertised, $289,100,000 cash; about 18,673,344 tickets sold per drawing.
+  or $177,184,885 after tax.
+  640 tickets ($1,280), and on average you'd take home only $165 of that after tax.
+  and on average you'd take home only $6,093 of that after tax.
+
+### golotto: Oct 23 jackpot cache, live fetch blocked (HTTPS_PROXY to a closed port)
+Latest draw Wed Oct 21 2026: 01 21 44 50 57  [05]
+warning: couldn't fetch the live jackpot (Get "https://www.powerball.com/": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused; the saved copy wasn't used because it is from Oct 23 2026, before the Oct 24 drawing); using rough defaults, override with -jackpot/-annuity/-sales
+  Average take-home, with jackpot       : $4.48  (22 cents per dollar spent)
+  Jackpot: $200,000,000 advertised, $90,000,000 cash; about 15,000,000 tickets sold per drawing.
+  or $55,482,702 after tax.
+  640 tickets ($1,280), and on average you'd take home only $165 of that after tax.
+  and on average you'd take home only $6,093 of that after tax.
+
+### after R10/R11 fix: Oct 23 jackpot cache, live fetch blocked
+warning: couldn't fetch the live jackpot (Get "https://www.powerball.com/": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused; the saved copy wasn't used because it is from Oct 23 2026, before the Oct 24 drawing); using rough defaults, override with -jackpot/-annuity/-sales
+  Average take-home, with jackpot       : $4.48  (22 cents per dollar spent)  [placeholder jackpot, see below]
+  Jackpot: $200,000,000 advertised, $90,000,000 cash; about 15,000,000 tickets sold per drawing.
+  (ROUGH PLACEHOLDER: the live jackpot couldn't be fetched. Jackpot figures below are not real;
+   pass -jackpot, -annuity and -sales with the current values for real numbers.)
+
+
+### after R13: partial override (-jackpot 5e7 -annuity 1e8), live fetch blocked, no jackpot cache
+  Average take-home, with jackpot       : $3.64  (18 cents per dollar spent)  [placeholder jackpot, see below]
+  Jackpot: $100,000,000 advertised, $50,000,000 cash; about 15,000,000 tickets sold per drawing.
+  (ROUGH PLACEHOLDER for the ticket sales: the live jackpot couldn't be fetched, so jackpot
+   figures here and in the one-year view are estimates. Pass -jackpot, -annuity and -sales for real numbers.)
+    (includes the placeholder ticket sales; see the jackpot note above)

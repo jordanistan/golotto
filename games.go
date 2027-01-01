@@ -60,6 +60,13 @@ type Game struct {
 
 const picksPerTicket = 5
 
+// sodaURL is the data.ny.gov SODA endpoint for a dataset, as CSV. The old
+// /api/views/<id>/rows.csv export was retired on 2026-12-22 (410 Gone). SODA
+// returns 1,000 rows unless told otherwise; both games have fewer than 5,000.
+func sodaURL(dataset string) string {
+	return "https://data.ny.gov/resource/" + dataset + ".csv?$limit=50000&$order=draw_date%20DESC"
+}
+
 func date(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
 
 // mults builds a multiplier table from (factor, balls) pairs out of total balls.
@@ -108,7 +115,7 @@ var games = []Game{
 		DrawsPerWeek:      3,
 		RulesSince:        date(2015, time.October, 7),
 		SpecialRulesSince: date(2015, time.October, 7),
-		DataURL:           "https://data.ny.gov/api/views/d6yy-54nr/rows.csv?accessType=DOWNLOAD",
+		DataURL:           sodaURL("d6yy-54nr"),
 	},
 	{
 		Name:        "Mega Millions",
@@ -133,7 +140,7 @@ var games = []Game{
 		DrawsPerWeek:      2,
 		RulesSince:        date(2017, time.October, 31),
 		SpecialRulesSince: date(2025, time.April, 8),
-		DataURL:           "https://data.ny.gov/api/views/5xaw-6ayf/rows.csv?accessType=DOWNLOAD",
+		DataURL:           sodaURL("5xaw-6ayf"),
 	},
 }
 
@@ -185,4 +192,14 @@ func (g *Game) nextDraw(now time.Time) time.Time {
 		}
 	}
 	return day
+}
+
+// isDrawDay reports whether g has a drawing on d's weekday.
+func (g *Game) isDrawDay(d time.Time) bool {
+	for _, wd := range g.DrawDays {
+		if d.Weekday() == wd {
+			return true
+		}
+	}
+	return false
 }
