@@ -6,7 +6,11 @@
 - **Fix commits:** `693912b`, `aa5263c`, `5358593`, `560e7f6`
 - **Evidence:** `release-evidence/`
 
-## Recommendation: CONDITIONAL GO
+## Recommendation: GO (updated 2027-01-01, after your approval)
+
+Initially **CONDITIONAL GO**. You approved all three conditions and every decision in section 8, and they have been carried out: `go.mod` now says `go 1.26` with `toolchain go1.27.5`, release binaries are built with go1.27.5, CI is added, and the branch is merged into `master`. See section 8.
+
+The original assessment:
 
 The rehearsal branch (`560e7f6`) passes every required check I could run:
 
@@ -108,9 +112,9 @@ Red (failing) runs before the fixes: `05-red-tests-D1-D3.txt`, `08-red-tests-bat
 | QA-16 | Low | Cache errors don't name the file or suggest `-refresh`. CSV numbers out of range are accepted into the history. |
 | QA-17 | Low | When a ticket hits the jackpot, the summary doesn't total the other prizes. |
 | QA-18 | Low | Puerto Rico and the US Virgin Islands are rejected as states. Sampled mode under-represents rare large prizes. Minor wording ("1 tickets"). The 410 warning printed twice (gone now that the source is fixed). |
-| Sec-1 | Med | `go.mod` says `go 1.22` (end-of-life). Building with an old toolchain brings in about 49 reachable stdlib CVEs. Needs a decision (section 8). |
+| Sec-1 | Med | **Resolved:** `go.mod` now says `go 1.26` / `toolchain go1.27.5` (it said `go 1.22`, which is end-of-life). |
 | Sec-2 | Low | The local go1.27.4 has 4 reachable stdlib CVEs, fixed in go1.27.5. Release builds must use go1.27.5 or later. |
-| Sec-10 | Info | No CI. Dependabot only covers `gomod`, which has no dependencies. |
+| Sec-10 | Info | **Resolved:** CI added, and Dependabot now covers `github-actions`. |
 | Sec-11/12 | Info | https→http redirects are not refused; User-Agent is only set for powerball.com. |
 | Design | Info | MM odds for drawings where more than 16 of your tickets win are now a 64-sample estimate, not exact. Independent review measured: at 100–200 tickets no drawing reaches 17 winners, so sampling never runs; at 300 tickets it covers 0.05% of the probability, with an effect under 1e-5, so the "Exact odds" label stays truthful to the printed digits. |
 | R5 | Low | A byte-order mark before a quoted CSV header, and `Z`-suffixed timestamps, aren't parsed. SODA sends neither today. |
@@ -172,18 +176,20 @@ No agent approved its own fix: every fix was written in the main session and rev
 - **New CLI flag:** `-max-tickets` (default 2000).
 - **Behaviour change:** budgets that buy more than 2,000 tickets are refused.
 
-## 8. Decisions requiring human approval
+## 8. Decisions requiring human approval (all approved 2027-01-01)
 
-1. **Merge `release-rehearsal` into `master`.** Not done; it needs your approval.
-2. **Go version policy.** Raise `go.mod` from `go 1.22` to a supported version, and optionally add `toolchain go1.27.5`. This drops support for old toolchains.
-3. **Release build toolchain.** Build binaries with go1.27.5 or later.
-4. **Default `-max-tickets 2000`.** This is a product choice (about 50 s at the cap).
-5. **Approximate MM multipliers** for drawings with more than 16 winning tickets: accept the approach, or ask for an exact algorithm.
-6. **Untracking `combo-list.txt`.** It also removes the old sample content from the repo.
-7. **Add CI.** Not created; it would be a new outward-facing GitHub configuration.
-8. **Data-source dependency.** Consider a SODA app token (a free account), and a documented fallback if a source breaks again.
-9. **Push the branch or tag a release.** Nothing has been pushed.
-10. **Fallback jackpot behaviour.** When no live or current saved jackpot is available, the app now shows the $200M/$90M/15M placeholders with clear labels. The alternative is to stop and require `-jackpot`, `-annuity` and `-sales`.
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | Merge `release-rehearsal` into `master` | Approved; merged with `--no-ff` |
+| 2 | Go version policy | `go.mod` raised to `go 1.26` + `toolchain go1.27.5`; README updated. govulncheck is clean (`30-…`). |
+| 3 | Release toolchain | Binaries built with go1.27.5 |
+| 4 | `-max-tickets 2000` default | Kept |
+| 5 | Approximate MM multipliers for drawings with more than 16 winners | Kept (independent review measured the effect as under 1e-5) |
+| 6 | Untrack `combo-list.txt` | Kept |
+| 7 | Add CI | `.github/workflows/ci.yml`: vet, race tests, staticcheck v0.8.2, govulncheck v1.11.0, actions pinned by SHA, read-only permissions. Dependabot now also watches `github-actions`. Steps verified locally (`31-…`). |
+| 8 | Data-source dependency (SODA app token, fallback) | Not acted on; it needs a data.ny.gov account. Still an open risk. |
+| 9 | Push and tag a release | Approved: push `master` and the branch, tag `v1.0.0` (the repo had no tags) |
+| 10 | Fallback jackpot behaviour | Kept: labelled placeholders |
 
 ## 9. Rollback
 

@@ -37,7 +37,7 @@ Total Number Combinations:	17,259,390
 
 ### 1. Install Go
 
-You need [Go](https://go.dev/dl/) 1.22 or newer and an internet connection (the script downloads
+You need [Go](https://go.dev/dl/) 1.26 or newer (Go downloads the 1.27.5 toolchain it builds with automatically) and an internet connection (the script downloads
 the winning numbers and the current jackpot). Check with:
 
 ```
