@@ -38,7 +38,7 @@ func saveTickets(path string, tf TicketFile) error {
 	for _, t := range tf.Tickets {
 		fmt.Fprintln(&b, t)
 	}
-	fmt.Fprintf(&b, "\nCheck them after the drawing with: go run . -check %s\n", path)
+	fmt.Fprintf(&b, "\nCheck them after the drawing with: %s -check %s\n", thisCommand(), path)
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 

@@ -1,10 +1,12 @@
 # golotto: release readiness report
 
+> Moved here from the repository root after the v1.0.0 release. Evidence paths below are relative to this folder; test logs are unchanged copies from the rehearsal.
+
 - **Rehearsal date:** 2027-01-01
 - **Branch:** `release-rehearsal`
 - **Baseline:** `fe8af5e` (master)
 - **Fix commits:** `693912b`, `aa5263c`, `5358593`, `560e7f6`
-- **Evidence:** `release-evidence/`
+- **Evidence:** `evidence/`
 
 ## Recommendation: GO (updated 2027-01-01, after your approval)
 
@@ -35,7 +37,7 @@ golotto is a local Go command-line tool with no dependencies beyond the standard
 
 **The baseline (`master`, `fe8af5e`) is not releasable.** Its tests all pass and `go vet` is clean, but:
 
-- **The app does not run on a fresh install.** data.ny.gov retired the CSV export endpoint the app uses on 2026-12-22. It now returns `410 Gone`, so the first run exits with an error, and `-check` can never see results after October 2026. This was found by the QA agent and independently re-verified: `release-evidence/07-data-source-410.txt`.
+- **The app does not run on a fresh install.** data.ny.gov retired the CSV export endpoint the app uses on 2026-12-22. It now returns `410 Gone`, so the first run exits with an error, and `-check` can never see results after October 2026. This was found by the QA agent and independently re-verified: `evidence/07-data-source-410.txt`.
 - **One README example never finishes:** `-game megamillions -budget 20 -target 500 ...`. Mega Millions' per-ticket multiplier convolution blows up combinatorially.
 - **Several inputs panic or silently give wrong answers:**
   - `-trials 0` and `-sims 0` panic.
@@ -141,7 +143,7 @@ Red (failing) runs before the fixes: `05-red-tests-D1-D3.txt`, `08-red-tests-bat
   - TLS: there is no `InsecureSkipVerify`, all URLs are https, and timeouts are set.
   - Regular expressions use RE2, which runs in linear time.
 
-Full report: `release-evidence/security/SECURITY_REPORT.md`.
+Full report: `evidence/security/SECURITY_REPORT.md`.
 
 ## 6. Independent review
 
@@ -160,7 +162,7 @@ A separate reviewer agent, which wrote none of the fixes, challenged each fix in
 | 2 | `5358593` | ACCEPT WITH NOTES | R12 regex regression (Low-Med), R13 label over-claims (Low), R14 (Low) |
 | 3 | `560e7f6` | **ACCEPT** | None. Info-level regex edges only; a wrong warning is harmless. |
 
-No agent approved its own fix: every fix was written in the main session and reviewed by the reviewer agent, and the QA and security agents found the original defects. The remaining review nits, which are cosmetic, are in `release-evidence/review/REVIEW_REPORT.md` (Addendum 3):
+No agent approved its own fix: every fix was written in the main session and reviewed by the reviewer agent, and the QA and security agents found the original defects. The remaining review nits, which are cosmetic, are in `evidence/review/REVIEW_REPORT.md` (Addendum 3):
 
 - the with-jackpot row says "placeholder jackpot" even when only ticket sales is a placeholder
 - one note line is 105 characters wide
@@ -171,7 +173,7 @@ No agent approved its own fix: every fix was written in the main session and rev
 15 files, +775 / −46.
 
 - **Code:** `check.go`, `engine.go`, `games.go`, `history.go`, `live.go`, `main.go`, `odds.go`, `picks.go`, and the new `flags.go`.
-- **Tests:** `rehearsal_test.go`, `race_on_test.go`, `race_off_test.go` (all new).
+- **Tests:** `regression_test.go` (at the repo root; originally `rehearsal_test.go`), `race_on_test.go`, `race_off_test.go` (all new).
 - **Configuration and docs:** `.gitignore` (adds `combo-list.txt`), `README.md` (data source, `-max-tickets`, timings), and `combo-list.txt` (removed from tracking).
 - **New CLI flag:** `-max-tickets` (default 2000).
 - **Behaviour change:** budgets that buy more than 2,000 tickets are refused.
@@ -216,7 +218,7 @@ go build -o golotto .
 ./golotto -game megamillions -budget 20 -target 500 -filing joint -income 120000 -data /tmp/golotto-demo   # used to hang
 ```
 
-Recorded output is in `release-evidence/e2e/`. `run5.txt` is a synthetic winning-ticket check against the real 2026-12-30 drawing: 3+PB × 3X Power Play = $300, and Double Play 3+PB = $500.
+Recorded output is in `evidence/e2e/`. `run5.txt` is a synthetic winning-ticket check against the real 2026-12-30 drawing: 3+PB × 3X Power Play = $300, and Double Play 3+PB = $500.
 
 ## 11. Recommended next step
 
