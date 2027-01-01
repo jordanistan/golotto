@@ -1,7 +1,7 @@
 /*
 title   : golotto
 author  : Jordan Robison
-usage   : go run . [-game powerball|megamillions] [-budget 20] [-state NY] [-target 100]
+usage   : golotto [-game powerball|megamillions] [-budget 20] [-state TX]   (or: go run .)
 
 Downloads the full winning-number history, checks whether the drawings show any
 pattern at all, generates tickets for your budget, and works out exactly what
@@ -125,7 +125,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "warning:", err)
 		} else {
 			fmt.Printf("\n Saved to %s for the %s drawing ... try not to lose them\n", *out, tf.Draw.Format("Mon Jan 2"))
-			fmt.Printf(" After the drawing, check them with: go run . -check %s\n", *out)
+			fmt.Printf(" After the drawing, check them with: %s -check %s\n", thisCommand(), *out)
 		}
 	}
 

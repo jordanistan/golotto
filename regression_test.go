@@ -1,6 +1,7 @@
 package main
 
-// Regression tests for defects found in the release rehearsal (RELEASE_READINESS.md).
+// Regression tests for defects found in the v1.0.0 release rehearsal
+// (docs/release-v1.0.0/README.md).
 
 import (
 	"encoding/json"
@@ -413,5 +414,26 @@ func TestCurrentJackpotMarksRoughDefaults(t *testing.T) {
 	l := currentJackpot(g, date(2026, time.December, 30), t.TempDir(), 5e7, 1e8, 0)
 	if !l.Rough || l.Placeholder != "ticket sales" {
 		t.Errorf("partial override: placeholders = %v", l.Placeholder)
+	}
+}
+
+// The "check them after the drawing" hint must be a command that works for
+// however the program was started.
+func TestRunCommand(t *testing.T) {
+	for _, c := range []struct {
+		arg0     string
+		inSource bool
+		want     string
+	}{
+		{"/tmp/go-build123/b001/exe/golotto", true, "go run ."},
+		{"/tmp/go-build123/b001/exe/golotto", false, "go run github.com/jordanistan/golotto@latest"},
+		{"./golotto", true, "./golotto"},
+		{"/home/me/Downloads/golotto", false, "/home/me/Downloads/golotto"},
+		{"golotto", false, "golotto"}, // found on PATH
+		{`C:\Users\me\Downloads\golotto.exe`, false, `C:\Users\me\Downloads\golotto.exe`},
+	} {
+		if got := runCommand(c.arg0, c.inSource); got != c.want {
+			t.Errorf("runCommand(%q, %v) = %q, want %q", c.arg0, c.inSource, got, c.want)
+		}
 	}
 }
