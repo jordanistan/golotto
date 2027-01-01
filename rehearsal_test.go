@@ -326,9 +326,12 @@ func TestTicketsForBudget(t *testing.T) {
 		{1e300, 2, 2000, 0, true}, // no int overflow
 		{1.99, 2, 2000, 0, true},
 	} {
-		n, err := ticketsForBudget(c.budget, c.cost, c.max)
+		n, err := ticketsForBudget(c.budget, c.cost, c.max, "Powerball")
 		if (err != nil) != c.wantErr || (!c.wantErr && n != c.want) {
 			t.Errorf("ticketsForBudget(%v, %v, %d) = %d, %v", c.budget, c.cost, c.max, n, err)
+		}
+		if c.budget < c.cost && (err == nil || !strings.Contains(err.Error(), "Powerball")) {
+			t.Errorf("R14: error doesn't name the game: %v", err)
 		}
 	}
 }
@@ -347,13 +350,17 @@ func TestLoadTicketsBadHeaderDateMessage(t *testing.T) {
 // lines and ignore dates and long digit runs.
 func TestLooksLikeTicket(t *testing.T) {
 	for line, want := range map[string]bool{
-		"Powerball: 03 24 53 57 68 [24]":                                    true,
-		"Ticket 1: 03 24 53 57 68 [24]":                                     true,
-		"01 21 44 50 57 05":                                                 true,
-		"03,24,53,57,68,24":                                                 true,
-		"Drawn 2026-10-24 at 12345 678910":                                  false,
-		"Here are your Powerball numbers for the Mon Jan 2, 2006 drawing:":  false,
-		"Check them after the drawing with: go run . -check combo-list.txt": false,
+		"Powerball: 03 24 53 57 68 [24]": true,
+		"Ticket 1: 03 24 53 57 68 [24]":  true,
+		"01 21 44 50 57 05":              true,
+		"03,24,53,57,68,24":              true,
+		"03-24-53-57-68-24":              true, // R12: dashes
+		"03 24 53 57 168 [24]":           true, // R12: 3-digit typo
+		"03 24 53 57 068 [24]":           true,
+		"I bought 5 tickets for 2 draws at 3 stores on 4 days with 1 friend": false,
+		"Drawn 2026-10-24 at 12345 678910":                                   false,
+		"Here are your Powerball numbers for the Mon Jan 2, 2006 drawing:":   false,
+		"Check them after the drawing with: go run . -check combo-list.txt":  false,
 	} {
 		if got := looksLikeTicket.MatchString(line); got != want {
 			t.Errorf("looksLikeTicket(%q) = %v, want %v", line, got, want)
@@ -401,5 +408,10 @@ func TestCurrentJackpotMarksRoughDefaults(t *testing.T) {
 	}
 	if l := currentJackpot(g, date(2026, time.December, 30), t.TempDir(), 5e7, 1e8, 1e7); l.Rough {
 		t.Errorf("user-supplied jackpot marked rough: %+v", l)
+	}
+	// R13: only the figures that really are placeholders are named.
+	l := currentJackpot(g, date(2026, time.December, 30), t.TempDir(), 5e7, 1e8, 0)
+	if !l.Rough || l.Placeholder != "ticket sales" {
+		t.Errorf("partial override: placeholders = %v", l.Placeholder)
 	}
 }

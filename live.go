@@ -21,7 +21,8 @@ type Live struct {
 	// drawing: winners / P(tier) ≈ tickets sold.
 	Sales float64
 	// Rough is set when Annuity/Cash/Sales are placeholder defaults, not real data.
-	Rough bool `json:"-"`
+	Rough       bool   `json:"-"`
+	Placeholder string `json:"-"` // which figures are placeholders, e.g. "ticket sales"
 }
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}

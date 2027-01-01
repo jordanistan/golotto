@@ -22,9 +22,11 @@ type TicketFile struct {
 var (
 	ticketLine = regexp.MustCompile(`^\s*(?:\d+\)\s*)?(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+\[(\d{1,2})\]`)
 	headerLine = regexp.MustCompile(`^# golotto (.*)$`)
-	// looksLikeTicket is a line holding five or more separate 1-2 digit numbers
-	// (not parts of dates or longer digit runs) that ticketLine rejected.
-	looksLikeTicket = regexp.MustCompile(`(?:^|[^\d-])\d{1,2}(?:[^\d-]+\d{1,2}){4,}(?:[^\d-]|$)`)
+	// looksLikeTicket is a line holding five or more separate 1-3 digit numbers
+	// (3 so out-of-range typos like 168 are caught) separated only by spaces or
+	// punctuation, never words or parts of longer digit runs like years, that
+	// ticketLine rejected.
+	looksLikeTicket = regexp.MustCompile(`(?:^|[^\dA-Za-z])\d{1,3}(?:[^\dA-Za-z]+\d{1,3}){4,}(?:[^\dA-Za-z]|$)`)
 )
 
 func saveTickets(path string, tf TicketFile) error {
