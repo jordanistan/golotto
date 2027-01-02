@@ -437,3 +437,17 @@ func TestRunCommand(t *testing.T) {
 		}
 	}
 }
+
+// Issue #2: a Texas player saw data.ny.gov and thought the numbers came from
+// the wrong state. The check output must say the numbers are national.
+func TestDrawingHeaderSaysNumbersAreNational(t *testing.T) {
+	g := &games[0]
+	draw := Draw{Date: time.Date(2026, 12, 30, 0, 0, 0, 0, time.UTC),
+		White: [picksPerTicket]int{8, 11, 22, 30, 58}, Special: 10, Multiplier: 3}
+	got := drawingHeader(g, &draw, Options{PowerPlay: true})
+	for _, want := range []string{"Powerball drawing Wed Dec 30, 2026", "Power Play 3X", "same in every state", "data.ny.gov"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("header missing %q:\n%s", want, got)
+		}
+	}
+}

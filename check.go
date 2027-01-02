@@ -229,19 +229,7 @@ func runCheck(path, gameOverride, dateOverride, dataDir string, tax Taxes) {
 		fatalf("there was no %s drawing on %s", g.Name, tf.Draw.Format("Mon Jan 2, 2006"))
 	}
 
-	fmt.Printf("%s drawing %s: %s", g.Name, draw.Date.Format("Mon Jan 2, 2006"), Ticket{draw.White, draw.Special})
-	if tf.Options.PowerPlay && draw.Multiplier > 0 {
-		fmt.Printf("   Power Play %dX", draw.Multiplier)
-	}
-	fmt.Println()
-	if tf.Options.DoublePlay {
-		if draw.DoublePlay != nil {
-			fmt.Printf("Double Play numbers: %s\n", *draw.DoublePlay)
-		} else {
-			fmt.Println("No Double Play results were published for this drawing.")
-		}
-	}
-	fmt.Println()
+	fmt.Print(drawingHeader(g, draw, tf.Options))
 
 	var lo, hi float64
 	jackpot, winners := false, 0
@@ -321,4 +309,28 @@ func maxFloat(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+// nationalNote answers "why New York?" for players elsewhere: both games are
+// drawn once for every state that sells them, so the numbers are the same
+// everywhere, and data.ny.gov is just the free public copy golotto reads.
+const nationalNote = "These are the national numbers, the same in every state (from New York's public copy, data.ny.gov)."
+
+// drawingHeader is the block runCheck prints before the ticket results.
+func drawingHeader(g *Game, draw *Draw, opts Options) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s drawing %s: %s", g.Name, draw.Date.Format("Mon Jan 2, 2006"), Ticket{draw.White, draw.Special})
+	if opts.PowerPlay && draw.Multiplier > 0 {
+		fmt.Fprintf(&b, "   Power Play %dX", draw.Multiplier)
+	}
+	b.WriteString("\n")
+	if opts.DoublePlay {
+		if draw.DoublePlay != nil {
+			fmt.Fprintf(&b, "Double Play numbers: %s\n", *draw.DoublePlay)
+		} else {
+			b.WriteString("No Double Play results were published for this drawing.\n")
+		}
+	}
+	b.WriteString(nationalNote + "\n\n")
+	return b.String()
 }

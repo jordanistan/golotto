@@ -65,6 +65,8 @@ Results are usually posted the morning after the drawing. Then run:
 
 It shows what each ticket matched and won. The command to use is also printed when your tickets are saved, so you can copy it from there.
 
+Powerball and Mega Millions are drawn once for every state that sells them, so the winning numbers are the same in Texas, New York and everywhere else. golotto reads them from New York's free public copy ([data.ny.gov](https://data.ny.gov)). Your state only changes the tax, which is why it asks for `-state`.
+
 ![Checking tickets](docs/screenshots/check.png)
 
 To check numbers you bought yourself, put one ticket per line in a text file, like `03 24 53 57 68 [24]`. Then say which game and which drawing:
@@ -130,6 +132,6 @@ go build          # makes ./golotto
 - **Dependencies:** none beyond Go's standard library.
 - **Where things live:**
   - The prize tables are in `games.go` and the tax rates in `tax.go`. Check them against the official charts when the rules change.
-  - Winning numbers come from the [data.ny.gov](https://data.ny.gov) SODA API.
+  - Winning numbers come from the [data.ny.gov](https://data.ny.gov) SODA API. They're the national results, identical in every state; New York just publishes them as open data.
   - The current jackpot comes from powerball.com and megamillions.com.
 - **Release history:** how v1.0.0 was tested is in [docs/release-v1.0.0](docs/release-v1.0.0/README.md).
